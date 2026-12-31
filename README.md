@@ -1,0 +1,37 @@
+# Portal on the Amiga
+
+**v0.5 · Public playtest**  
+What if Portal had come out in 1987? Play from the radio in Chamber 00 to the credits on three double-density floppies. The A500 build fits in 512 KB without a trapdoor expansion. The A1200 build adds more colours, detail and a higher frame rate.
+
+| PAL Amiga | Playtest disks | Showcase on YouTube |
+| --- | --- | --- |
+| A500 · OCS · 512 KB Chip RAM | [Download A500 v0.5](https://github.com/HoratioConkerhead/portal-amiga-public/releases/download/v0.5/Portal-Amiga-A500-v0.5.zip) | [Watch the A500](https://www.youtube.com/watch?v=BloOuEPbZ2Y) |
+| A1200 · AGA · 2 MB Chip RAM | [Download A1200 v0.5](https://github.com/HoratioConkerhead/portal-amiga-public/releases/download/v0.5/Portal-Amiga-A1200-v0.5.zip) | [Watch the A1200](https://www.youtube.com/watch?v=NUX2wzsH-o4) |
+
+Each ZIP contains three ADF disk images. Both films show emulated hardware and include ending spoilers. [View the showcases](https://horatioconkerhead.github.io/portal-amiga-public/) or [check the release notes and SHA-256 checksums](https://github.com/HoratioConkerhead/portal-amiga-public/releases/tag/v0.5).
+
+## Playing the game
+
+1. Unzip the set for your Amiga. In an emulator, select PAL and one normal-speed floppy drive. The tested configurations use Kickstart 1.3 on the A500 and 3.0 on the A1200. Supply your own ROM.
+2. Boot Disk 1 in DF0: and press **Enter** at the title. The first chamber starts with a countdown.
+3. Use **WASD** to move, the **mouse** to look and aim, **Space** to jump and **E** to pick up or drop a cube. Use the mouse buttons to fire portals as you acquire them. Press **Esc** to pause.
+4. To save a room checkpoint in 3D, press **Esc** then **S**. Keep the four-digit code if you want to resume after a reboot. The three session slots clear at reboot. At the title, press **L**, then **C**, type the code and press **Enter**, then **Y**. You resume at the room entrance.
+
+## Choosing your escape
+
+At the first disk prompt after Chamber 19, choose how to get past the machinery.
+
+- **Side-scrolling** — insert Disk 2 for the parallax ride and platform stages. Use **A** and **D** to run, **Space** to jump and the mouse to aim and place portals. Press **R** to retry a checkpoint.
+- **First-person** — leave Disk 1 in the drive, wait a second and click. When the next disk prompt appears, insert Disk 2 for the turret stage.
+
+Both routes lead to the same ambush and boss fight. Change disks in the same drive. Use **Disk 3** when prompted and leave it in through the ending. On a 512 KB A500 the credits take about 13 seconds to load after the candle goes out.
+
+## What needs testing
+
+Manual playtesting has reached Chamber 11. Automated runs have reached the credits on both machines. We'd especially like reports on later puzzles, disk swaps, performance and real Amiga hardware.
+
+[Report an issue](https://github.com/HoratioConkerhead/portal-amiga-public/issues/new) with the model, memory, emulator or hardware, chamber, and the steps that led to the problem. A screenshot or short clip helps.
+
+## Credits
+
+This is a free, unofficial fan project developed with help from Claude and ChatGPT. The original Portal is by Valve. The closing song, “Still Alive”, is by Jonathan Coulton. The Amiga arrangement is based on sacio’s tracker cover. The showcase CRT surround is by cnterr, based on TreyM’s Classic CRT Collection.
