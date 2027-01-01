@@ -4,6 +4,7 @@ import { testDispatch } from './test-dispatch.js'
 import { testTrackpad } from './test-trackpad.js'
 import { testApp } from './test-app.js'
 import { browser, server, waitForScreen } from './browser-test.js'
+import { hasKnownLayout } from './play/status.js'
 
 // Inspect the active WebGL program. A slider changing its label alone
 // does not establish that the CRT used the new settings.
@@ -305,15 +306,30 @@ async function mobile() {
       await checkNativeCore(page)
       console.log(model,'loaded native PUAE without JSTag')
       await waitForScreen(page,'mobile-'+model,'title')
+      const version=await page.getAttribute('meta[name="version"]','content')
+      const session=await page.context().newCDPSession(page)
+      const touch=(type,...touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints})
+      if(version==='v0.51'){
+        // A left-stick diagonal used to select a chamber before Enter.
+        const pad=await page.locator('#walk').boundingBox()
+        await page.evaluate(()=>{
+          window.titleKeys=[]
+          document.querySelector('#frame canvas').addEventListener('keydown',e=>window.titleKeys.push(e.code))
+        })
+        await touch('touchStart',{x:pad.x+pad.width*.19,y:pad.y+pad.height*.19,id:1})
+        await page.waitForTimeout(350)
+        await touch('touchEnd')
+        const keys=await page.evaluate(()=>window.titleKeys)
+        assert(keys.includes('KeyW')&&keys.includes('KeyA'),'Expected a diagonal on the walk stick')
+        await waitForScreen(page,'mobile-'+model+'-after-walk','title')
+      }
       await page.tap('#enter')
       await waitForScreen(page,'mobile-'+model,'chamber')
       await page.waitForSelector('#fps:visible')
       await page.waitForFunction(()=>document.querySelector('#fps').textContent.includes('.') )
       console.log('Measured',model,await page.textContent('#fps'))
-      if(await page.getAttribute('meta[name="version"]','content')==='v0.5')
+      if(hasKnownLayout(version))
         await page.waitForSelector('#primary.locked + #secondary.locked',{timeout:6000})
-      const session=await page.context().newCDPSession(page)
-      const touch=(type,...touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints})
       const centre=async (selector,id)=>{
         const r=await page.locator(selector).boundingBox()
         return {x:r.x+r.width/2,y:r.y+r.height/2,id}

@@ -1,6 +1,7 @@
-// v0.5 linked Disk 1. Big-endian short globals in PUAE Chip RAM.
+// v0.5 and v0.51 share the linked chamber modules on Disk 1.
 // Addresses from the matching A500/A1200 preview.sym files plus 0x5c00.
 // Check the loaded module before interpreting any fields. Never modify guest RAM.
+export const hasKnownLayout=version=>version==='v0.5'||version==='v0.51'
 const maps={
   A500: {vault:0x400c4,carrying:0x40696,acquired:0x40b50,both:0x4115c},
   A1200:{vault:0x400c8,carrying:0x4069a,acquired:0x40b52,both:0x4115e}
@@ -14,7 +15,7 @@ function chamberEntry(ram){
 }
 export function equipment(ram,model,version) {
   const map=maps[model]
-  if(version!=='v0.5'||!map||!ram||ram.length<0x5bc10)return 'unknown'
+  if(!hasKnownLayout(version)||!map||!ram||ram.length<0x5bc10)return 'unknown'
   if(word(ram,0x5bc00)===0x1146&&word(ram,0x5bc02)===0xfc27)return 'none'
   const entry=chamberEntry(ram)
   if(entry===0xbeaa)return word(ram,map.vault)===1?'carry':'none'
@@ -45,14 +46,14 @@ export function monitor({core,model,version,enabled,active,bezel,crt,notify,pref
     document.querySelector('#game').classList.toggle('carry',carry)
   }
   // Keep raw clicks available at the title, in menus and for disk prompts.
-  render(version==='v0.5'?'none':'unknown')
+  render(hasKnownLayout(version)?'none':'unknown')
   const sample=()=>{
     fps.hidden=!enabled()||!active()
     if(!active()){
       then=slow=0
       return
     }
-    if(version==='v0.5'){
+    if(hasKnownLayout(version)){
       if(!ram?.byteLength)ram=core.EmulatorJSGetMemoryData?.('RETRO_MEMORY_SYSTEM_RAM')
       render(equipment(ram,model,version))
     }
@@ -81,7 +82,7 @@ export function monitor({core,model,version,enabled,active,bezel,crt,notify,pref
   }
   sample()
   setInterval(sample,250)
-  // Reuse the live Chip RAM view. In v0.5 both machines count complete
+  // Reuse the live Chip RAM view. Both machines count complete
   // 3D pictures at flips (0x24bd4 + 0x5c00). Other modules use PAL time alone.
   return function mouseClock(){
     return {time:core._get_current_frame_count()*20,

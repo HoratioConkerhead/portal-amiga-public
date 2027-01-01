@@ -21,14 +21,16 @@ const browser = await chromium.launch({channel:'chrome', args:['--enable-unsafe-
 // Inspect the actual CRT image. A running frame counter alone also passes on the AROS boot screen.
 async function waitForScreen(page, model, stage) {
   const deadline = Date.now()+120000
+  // The cyan Enter key moved towards the centre when the shortcut list
+  // was hidden. Keep the old position for deployments of the v0.5 disks.
+  const title = stage === 'title'
+  const oldTitle = title && await page.getAttribute('meta[name="version"]','content') === 'v0.5'
+  const enter = oldTitle ? [.06,.82,.165,.91] : [.235,.82,.34,.91]
+  const [left,top,right,bottom] = title ? enter : [.35,.075,.65,.17]
   while (Date.now() < deadline) {
     await page.waitForTimeout(1000)
     const {width,height,data} = PNG.sync.read(await page.locator('#frame canvas').screenshot())
     let count = 0, total = 0
-    // The splash also has a white highlight. Wait specifically for the cyan
-    // Enter key at bottom left, then for the centred Chamber 00 label.
-    const title = stage === 'title'
-    const [left,top,right,bottom] = title ? [.06,.82,.165,.91] : [.35,.075,.65,.17]
     for (let y=Math.floor(height*top); y<height*bottom; y++) {
       for (let x=Math.floor(width*left); x<width*right; x++) {
         const i = 4*(y*width+x)

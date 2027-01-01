@@ -1,6 +1,6 @@
 import {bootAmiga} from './amiga.js?v=3'
 import {sticks} from './sticks.js?v=7'
-import {monitor} from './status.js?v=4'
+import {monitor} from './status.js?v=5'
 import {gamepad} from './gamepad.js'
 import {cacheRoom} from './room.js'
 

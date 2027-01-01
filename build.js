@@ -85,8 +85,11 @@ for (const size of [32,48,180,192,512]) {
 for (const file of ['monitor.webp','player.js','style.css','desktop.css','crt.glsl','amiga.js','runtime.js','room.js','sticks.js','amiga.png','mobile.webmanifest','status.js','gamepad.js']) {
   cpSync('play/' + file, player + '/' + file)
 }
+// Source pages link to the current release. Substitute the requested disk
+// version for explicit redeployments, including a rollback.
+const templateTag = readFileSync('play/index.html','utf8').match(/<meta name="version" content="(v[\d.]+)"/)[1]
 for (const file of ['index.html','play/index.html']) {
-  const html = readFileSync(file, 'utf8').replaceAll('v0.5', tag)
+  const html = readFileSync(file, 'utf8').replaceAll(templateTag, tag)
   writeFileSync(join(site,file), html)
 }
 // Existing links and installed iPhone web apps keep their original URL.

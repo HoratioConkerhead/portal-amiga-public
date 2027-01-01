@@ -1,6 +1,6 @@
 # Publishing the web player
 
-Publish a GitHub release or prerelease with the two ZIPs and SHA256SUMS.txt attached. Prepare all assets on a draft before publishing. Tags follow the form `v0.5`. The A500 ZIP is named `Portal-Amiga-A500-v0.5.zip` and contains exactly `Portal-A500-v0.5-Disk-1.adf` through `Portal-A500-v0.5-Disk-3.adf` at its root. Use A1200 in both names for the other set. Generate SHA256SUMS.txt with `sha256sum Portal-Amiga-*.zip > SHA256SUMS.txt` in the release folder.
+Publish a GitHub release or prerelease with the two ZIPs and SHA256SUMS.txt attached. Prepare all assets on a draft before publishing. Tags follow the form `v0.51`. The A500 ZIP is named `Portal-Amiga-A500-v0.51.zip` and contains exactly `Portal-A500-v0.51-Disk-1.adf` through `Portal-A500-v0.51-Disk-3.adf` at its root. Use A1200 in both names for the other set. Generate SHA256SUMS.txt with `sha256sum Portal-Amiga-*.zip > SHA256SUMS.txt` in the release folder.
 
 The release workflow dispatches the Pages workflow on main with that tag. A push to main uses the most recently published set, including prereleases. Pull requests run the checks only. If another workflow creates a release using GITHUB_TOKEN, dispatch pages.yml on main explicitly from that workflow, as GitHub suppresses recursive release events.
 
@@ -14,6 +14,8 @@ The landing page and both player URLs use the **Amiga Portal** install name. Kee
 
 The desktop URL defaults to A500. Touch and the Home Screen URL default to A1200. Use `?model=A500` or `?model=A1200` to choose explicitly. The model switch asks before restarting on Disk 1. Tap Enter once the title appears.
 
+On v0.51 the mobile test holds the walk stick diagonally at the title on both machines. It checks for W and A input and the centred Enter prompt before starting Chamber 00. When testing a rollback to v0.5 the prompt is on the left and movement keys were still chamber shortcuts.
+
 Esc on the touch layout or Options on desktop opens the browser options. Walk adjusts the stick threshold for WASD movement. In Trackpad mode, a swipe can start anywhere on the right half of the viewport except on buttons. The original touch target keeps the gesture until release, including across the centre line and over other controls. Lifting stops input immediately. Choose Stick for continuous movement while deflected.
 
 Default sensitivities are 50% Walk, 100% Trackpad and 40% Stick. Trackpad accepts 4–200% in 1% steps. At 100% it sends 2.5 relative mouse counts per CSS pixel. Older saved percentages are divided by 2.5 so each swipe produces the same movement. Reset sliders affects the two visible sliders only. Save and resume applies the settings. Tap outside to cancel.
@@ -24,7 +26,7 @@ The optional FPS indicator measures PUAE frames per second against the PAL targe
 
 Pair a standard controller and press a button. Use the left stick or D-pad to move and the right stick to aim. On a DualShock 4, cross jumps, circle crouches, square uses, triangle sends Enter, L1 sends game Esc and Options pauses or resumes. L2 fires blue or nudges, R2 fires orange or drops.
 
-For v0.5, `play/status.js` reads the active Disk 1 module signature, equipment flags and 3D frame counter from PUAE Chip RAM. It never writes to that memory. Locks are visual so prompts can still accept clicks. For another release, verify both builds’ addresses, signatures, frame counters, pickup states and cube handling before enabling these features. Unknown builds retain ordinary mouse controls.
+For v0.5 and v0.51, `play/status.js` reads the active Disk 1 module signature, equipment flags and 3D frame counter from PUAE Chip RAM. It never writes to that memory. Locks are visual so prompts can still accept clicks. For another release, verify both builds’ addresses, signatures, frame counters, pickup states and cube handling before enabling these features. Unknown builds retain ordinary mouse controls.
 
 The Amiga game reads mouse movement as signed 8-bit deltas. To avoid reversing a fast flick, the trackpad limits each axis to 120 counts between samples. Two completed 3D pictures since a movement allow that movement to leave the limit because one picture may already be queued. Slow frames and unrecognised modules use a 350 ms limit in emulated time. Excess input is discarded immediately so the camera stays put on release.
 
@@ -36,7 +38,7 @@ To reproduce from the project root, use Node 22, Chrome and 7z on Linux or Windo
 
 ```sh
 npm ci --ignore-scripts
-npm run build -- /path/to/release-v0.5 v0.5
+npm run build -- /path/to/release-v0.51 v0.51
 npm test
 ```
 
@@ -62,7 +64,7 @@ The build adapts two lines of the generated JavaScript loader to route the RWebA
 
 After building, run `node benchmark.js A1200` or `node benchmark.js A500`. Each starts six fresh Chrome sessions in standard, accelerated, native, native, accelerated, standard order. Desktop tests use 3440 × 1440 fullscreen with CRT on. For a shorter comparison, list the engines after the model in the desired order.
 
-Run `node benchmark.js A1200 --half-speed` for an 844 × 390 touch layout, CRT off, and a 2× CPU slowdown during play. This simulates a slower Chrome renderer. Check Safari separately on a real phone. Both tests turn in Chamber 00 using the same deltas per PAL frame. The phone test also walks forwards and backwards. Each run warms up for 240 frames and measures 720. The v0.5 check waits for the wake-up sequence and verifies the actual camera angle changes. Compare main-thread CPU milliseconds per emulated frame as well as FPS. Small variations around 50 FPS are normal. The benchmark is optional and does not gate releases.
+Run `node benchmark.js A1200 --half-speed` for an 844 × 390 touch layout, CRT off, and a 2× CPU slowdown during play. This simulates a slower Chrome renderer. Check Safari separately on a real phone. Both tests turn in Chamber 00 using the same deltas per PAL frame. The phone test also walks forwards and backwards. Each run warms up for 240 frames and measures 720. The v0.51 check waits for the wake-up sequence and verifies the actual camera angle changes. Compare main-thread CPU milliseconds per emulated frame as well as FPS. Small variations around 50 FPS are normal. The benchmark is optional and does not gate releases.
 
 PUAE’s automatic low-resolution mode avoids uploading duplicate pixel pairs in the 320-pixel game area. It can still change modes. The shader applies curvature, scanlines, mask, colour and white point in one pass. A small generated wood texture replaces live SVG noise. Switch off Bezel in Display to keep CRT shading with less browser compositing, or use CRT to disable both. These settings leave PAL timing and normal disk speed in effect after startup.
 

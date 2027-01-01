@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import { cpus, platform } from 'node:os'
 import { browser, server, waitForScreen } from './browser-test.js'
+import { hasKnownLayout } from './play/status.js'
 
 const phone=process.argv.includes('--half-speed')
 const viewport=phone?{width:844,height:390}:{width:3440,height:1440}
@@ -35,7 +36,7 @@ async function measure(model,engine){
     if(phone)await page.tap('#enter')
     else await page.keyboard.press('Enter',{delay:150})
     await waitForScreen(page,name,'chamber')
-    const known=await page.getAttribute('meta[name="version"]','content')==='v0.5'
+    const known=hasKnownLayout(await page.getAttribute('meta[name="version"]','content'))
     if(known){
       // Chamber 00 has finished its wake-up sequence and accepts input.
       await page.waitForFunction(model=>{
