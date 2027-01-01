@@ -12,6 +12,8 @@ The [web player](https://horatioconkerhead.github.io/portal-amiga-public/play/) 
 
 The landing page and both player URLs use the **Amiga Portal** install name. Keep the manifest start URL at `./mobile.html` for existing installations. The browser tests check the names and decode the 32 and 48 px favicons, 180 px Apple touch icon and both 192 and 512 px app icons. To verify the Home Screen label and icon on a device, use Safari’s Share menu and choose Add to Home Screen.
 
+**Web build** in Options uses the [Pages workflow](https://github.com/HoratioConkerhead/portal-amiga-public/actions/workflows/pages.yml) run number. A second attempt at run 14 is labelled `#14.2`. Local builds show **Local build**. The build script stamps the player module and its URL independently of the disk tag. Opening Options compares the running module with [the published number](https://horatioconkerhead.github.io/portal-amiga-public/play/build.txt) without reloading the Amiga. A page URL with `?build=` has no effect on the label.
+
 The desktop URL defaults to A500. Touch and the Home Screen URL default to A1200. Use `?model=A500` or `?model=A1200` to choose explicitly. The model switch asks before restarting on Disk 1. Tap Enter once the title appears.
 
 On v0.51 the mobile test holds the walk stick diagonally at the title on both machines. It checks for W and A input and the centred Enter prompt before starting Chamber 00. When testing a rollback to v0.5 the prompt is on the left and movement keys were still chamber shortcuts.

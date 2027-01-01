@@ -226,6 +226,36 @@ function panels(panel){
     $('#'+button).setAttribute('aria-expanded',String(!content.hidden))
   }
 }
+// An installed app can fetch the new script with a cached, older HTML page.
+// Add the label here so it always belongs to the script that's running.
+const webBuild='__WEB_BUILD__'
+$('#pause-heading').insertAdjacentHTML('afterend',
+  '<small class="build"><span id="web-build"></span> <span id="build-status" role="status"></span></small>')
+$('#web-build').textContent=webBuild==='local'?'Local build':'Web build #'+webBuild
+const buildStatus=$('#build-status')
+// Check only when opening Options. Never interrupt a game to apply an update.
+let buildCheck
+async function checkBuild(){
+  if(webBuild==='local')return
+  buildStatus.textContent=''
+  buildCheck?.abort()
+  const request=new AbortController()
+  buildCheck=request
+  const timeout=setTimeout(()=>request.abort(),5000)
+  try{
+    const response=await fetch('build.txt?check='+Date.now(),{cache:'no-store',signal:request.signal})
+    if(!response.ok)return
+    const live=(await response.text()).trim()
+    if(request.signal.aborted||!/^\d+(?:\.\d+)?$/.test(live))return
+    const update=live.localeCompare(webBuild,'en',{numeric:true})>0
+    buildStatus.classList.toggle('update',update)
+    if(live===webBuild)buildStatus.textContent='Current'
+    else if(update)buildStatus.textContent='#'+live+' available'
+  }catch{
+    // Offline or closed. The running build is still known.
+  }finally{clearTimeout(timeout)}
+}
+pause.addEventListener('close',()=>buildCheck?.abort())
 $('#escape').onclick=()=>{
   draftMode=mode
   for(const [slider,value] of saved)slider.value=value
@@ -235,6 +265,7 @@ $('#escape').onclick=()=>{
   updateAim()
   panels(null)
   show(pause)
+  checkBuild()
 }
 $('#resume').onclick=()=>{
   mode=draftMode

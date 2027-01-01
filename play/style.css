@@ -213,7 +213,11 @@ dialog button[aria-pressed=true]{color:var(--ice);border-color:#7cf0ea}
 }
 #pause{padding:clamp(12px,4vh,20px) 20px}
 #resume{color:var(--white);background:var(--pad)}
-.option-title{display:flex;justify-content:space-between;align-items:center}
+.option-title{display:flex;align-items:center;gap:12px}
+.option-title .build{flex:1;color:#b5c9d5;font-size:12px;font-variant-numeric:tabular-nums;line-height:1.15}
+#web-build,#build-status{white-space:nowrap}
+#build-status:not(:empty):before{content:"· "}
+#build-status.update{color:var(--amber)}
 .running{display:inline-flex;align-items:center;gap:7px;color:var(--ice);font-size:13px;font-weight:600}
 .running:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 8px #80f2ee80}
 #left .system{width:min(96%,clamp(98px,calc(132*var(--u)),198px))}

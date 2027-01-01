@@ -251,9 +251,30 @@ async function mobileOptions() {
       assert(safe,'Display controls outside safe area')
       await tap('#adjust')
     }
-    await page.goto(url+'#installed')
+    // The build label belongs to the loaded script, even when an old
+    // testing link or a newer deployment points at a different version.
+    const label=await page.textContent('#web-build')
+    await page.goto(url+'?build=old-link#installed')
     await page.reload()
     assert(await page.isHidden('#expand'))
+    assert.equal(await page.textContent('#web-build'),label)
+    if(label!=='Local build'){
+      const next=Number(label.split('#')[1].split('.')[0])+1
+      await page.route('**/build.txt*',route=>route.fulfill({body:String(next)}))
+      await tap('#escape')
+      await page.waitForSelector('#build-status.update')
+      assert.equal(await page.textContent('#web-build'),label)
+      assert.equal(await page.textContent('#build-status'),'#'+next+' available')
+      await page.screenshot({path:'dist/checks/mobile-build-update.png'})
+      await outside()
+      await page.unroute('**/build.txt*')
+      await page.route('**/build.txt*',route=>route.abort())
+      await Promise.all([page.waitForEvent('requestfailed',r=>r.url().includes('build.txt')),tap('#escape')])
+      assert.equal(await page.textContent('#web-build'),label)
+      assert.equal(await page.textContent('#build-status'),'')
+      await outside()
+      await page.unroute('**/build.txt*')
+    }
     // An existing install keeps its physical gain. A new save wins over
     // the previous scale even after returning to the Home Screen app.
     for(const [oldValue,expected] of [[10,4],[100,40],[250,100],[365,146],[500,200]]){

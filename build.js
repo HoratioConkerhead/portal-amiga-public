@@ -13,6 +13,12 @@ const sha = data => createHash('sha256').update(data).digest('hex')
 const sums = readFileSync(join(release, 'SHA256SUMS.txt'), 'utf8').trim().split(/\r?\n/)
 const site = 'dist/site'
 const player = site + '/play'
+// The Pages workflow numbers the web player independently of disk releases.
+const {GITHUB_RUN_NUMBER:run,GITHUB_RUN_ATTEMPT:attempt='1'}=process.env
+if (run!==undefined||process.env.GITHUB_ACTIONS==='true') assert.match(run,/^[1-9]\d*$/)
+assert.match(attempt,/^[1-9]\d*$/)
+const webBuild=run ? run+(attempt==='1'?'':'.'+attempt) : 'local'
+console.log('Web player build',webBuild)
 mkdirSync(player, { recursive: true })
 
 // No archive-provided path is written to the site.
@@ -82,15 +88,23 @@ for (const size of [32,48,180,192,512]) {
   const file = 'icons/amiga-portal-' + size + '.png'
   cpSync('play/' + file, join(player,file))
 }
-for (const file of ['monitor.webp','player.js','style.css','desktop.css','crt.glsl','amiga.js','runtime.js','room.js','sticks.js','amiga.png','mobile.webmanifest','status.js','gamepad.js']) {
+for (const file of ['monitor.webp','style.css','desktop.css','crt.glsl','amiga.js','runtime.js','room.js','sticks.js','amiga.png','mobile.webmanifest','status.js','gamepad.js']) {
   cpSync('play/' + file, player + '/' + file)
 }
 // Source pages link to the current release. Substitute the requested disk
 // version for explicit redeployments, including a rollback.
 const templateTag = readFileSync('play/index.html','utf8').match(/<meta name="version" content="(v[\d.]+)"/)[1]
-for (const file of ['index.html','play/index.html']) {
-  const html = readFileSync(file, 'utf8').replaceAll(templateTag, tag)
-  writeFileSync(join(site,file), html)
+// Keep the running build in the script itself. A newer build.txt can
+// advertise an update without relabelling an already open Home Screen app.
+writeFileSync(join(player,'build.txt'),webBuild+'\n')
+for (const file of ['index.html','play/index.html','play/player.js']) {
+  let source = readFileSync(file, 'utf8')
+  if (file.endsWith('.html')) source=source.replaceAll(templateTag, tag)
+  if (file.startsWith('play/')) {
+    assert(source.includes('__WEB_BUILD__'),'Missing build marker in '+file)
+    source=source.replaceAll('__WEB_BUILD__',webBuild)
+  }
+  writeFileSync(join(site,file),source)
 }
 // Existing links and installed iPhone web apps keep their original URL.
 cpSync(join(player,'index.html'),join(player,'mobile.html'))

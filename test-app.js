@@ -5,6 +5,9 @@ import assert from 'node:assert/strict'
 export async function testApp(browser,base){
   const page=await browser.newPage()
   try{
+    const build=(await (await page.request.get(base+'play/build.txt')).text()).trim()
+    assert.match(build,/^(?:local|[1-9]\d*(?:\.[1-9]\d*)?)$/)
+    if(process.env.GITHUB_RUN_NUMBER)assert.equal(build.split('.')[0],process.env.GITHUB_RUN_NUMBER)
     for(const path of ['', 'play/', 'play/mobile.html']){
       await page.goto(base+path)
       const app=await page.evaluate(async()=>{
@@ -30,7 +33,14 @@ export async function testApp(browser,base){
       })
       assert.deepEqual(app,{names:Array(5).fill('Amiga Portal'),start:base+'play/mobile.html',
         scope:base,display:'standalone',apple:[180],tabs:[32,48],icons:[192,512]})
+      if(path){
+        assert.equal(await page.getAttribute('script[type=module]','src'),'player.js?web='+build)
+        await page.click('#escape')
+        assert(await page.isVisible('#web-build'))
+        assert.equal(await page.textContent('#web-build'),build==='local'?'Local build':'Web build #'+build)
+        if(build!=='local')await page.waitForSelector('#build-status:text-is("Current")',{timeout:5000})
+      }
     }
-    console.log('Passed Amiga Portal install names, launch URL and five icon sizes')
+    console.log('Passed Amiga Portal install names, launch URL, five icons and web build',build)
   }finally{await page.close()}
 }
