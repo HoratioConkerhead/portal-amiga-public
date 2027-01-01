@@ -7,6 +7,7 @@
     "test": "node smoke.js"
   },
   "devDependencies": {
+    "binaryen": "134.0.0",
     "fflate": "0.8.2",
     "playwright-core": "1.66.1",
     "pngjs": "7.0.0",

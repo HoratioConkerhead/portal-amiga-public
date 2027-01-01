@@ -42,11 +42,23 @@ Serve `dist/site` over HTTP for manual play. A fresh build directory keeps previ
 
 ## Performance checks
 
-The pinned PUAE WebAssembly binary is unchanged. The build compiles `play/dispatch.wat` with WABT. When a browser supports `WebAssembly.JSTag` and the helper loads successfully, two frequently used Emscripten callbacks (`invoke_ii` and `invoke_vi`) use the core’s WebAssembly function table directly. A second instance of the helper resolves the circular dependency. It preserves the saved stack and the numeric longjmp signal. The short import names are specific to this build. Verify the bindings and the exception tests before changing the archive. Browsers without support keep the vendor callbacks. Append `&engine=standard` to a model URL to compare or troubleshoot.
+The build keeps the original `puae_libretro.wasm` and generates `puae-native.wasm` from the same pinned download. [patch-core.js](patch-core.js) runs Binaryen on the build machine. It links all 14 Emscripten `invoke_*` callbacks and the longjmp throw into PUAE. A private Wasm tag identifies longjmps. Each callback restores the saved stack on a jump or host exception. Only a longjmp sets Emscripten’s thrown flag. The code checks the input hash, bindings and resulting WebAssembly interface. [The browser tests](test-dispatch.js) exercise argument order, return values, both exception paths and fallback behaviour.
 
-The build adapts two lines of the generated JavaScript loader to route the RWebAudio buffers through a player-specific GainNode. Sound changes this gain without suspending the audio clock. The desktop smoke test checks the actual destination of the audio buffers when muting and unmuting.
+The player checks Wasm exception support before downloading a core. A normal boot fetches a single core. If the native build cannot load, the player retries with the original one before starting the Amiga.
 
-To reproduce the comparison, run `node benchmark.js A1200` or `node benchmark.js A500` after building. Each starts four fresh sessions in desktop Chrome in standard, accelerated, accelerated, standard order. The benchmark uses 3440 × 1440 fullscreen, the default CRT, and the same mouse deltas per PAL frame in Chamber 00. Each run warms up for 240 frames and measures 720 frames. Compare main-thread CPU milliseconds per emulated frame as well as FPS. Small variations around 50 FPS are normal. The benchmark is optional and does not gate releases.
+| Phone test | What runs |
+| --- | --- |
+| [Native](https://horatioconkerhead.github.io/portal-amiga-public/play/mobile.html?model=A1200&engine=native&fps=1) | Default on supported browsers. The callbacks run inside PUAE. |
+| [Helper](https://horatioconkerhead.github.io/portal-amiga-public/play/mobile.html?model=A1200&engine=accelerated&fps=1) | Previous player. Two instances of [dispatch.wat](play/dispatch.wat) replace only `invoke_ii` and `invoke_vi` when `WebAssembly.JSTag` is available. |
+| [Standard](https://horatioconkerhead.github.io/portal-amiga-public/play/mobile.html?model=A1200&engine=standard&fps=1) | Original PUAE WebAssembly binary and JavaScript callbacks. |
+
+Open one link at a time. Use the same CRT settings and compare movement in Chamber 00 after waking up. The `fps=1` parameter shows the implementation actually running, including any fallback. It leaves the saved FPS preference alone. Each link starts a fresh machine.
+
+The build adapts two lines of the generated JavaScript loader to route the RWebAudio buffers through a player-specific GainNode. Sound changes this gain without suspending the audio clock. The desktop smoke test checks the actual destination of the audio buffers when muting and unmuting. PUAE measures mechanical drive noise in attenuation units, so `puae_floppy_sound = "90"` sets drive volume to 10%. This leaves the Amiga’s audio levels and drive timing alone.
+
+After building, run `node benchmark.js A1200` or `node benchmark.js A500`. Each starts six fresh Chrome sessions in standard, accelerated, native, native, accelerated, standard order. Desktop tests use 3440 × 1440 fullscreen with CRT on. For a shorter comparison, list the engines after the model in the desired order.
+
+Run `node benchmark.js A1200 --half-speed` for an 844 × 390 touch layout, CRT off, and a 2× CPU slowdown during play. This simulates a slower Chrome renderer. Check Safari separately on a real phone. Both tests turn in Chamber 00 using the same deltas per PAL frame. The phone test also walks forwards and backwards. Each run warms up for 240 frames and measures 720. The v0.5 check waits for the wake-up sequence and verifies the actual camera angle changes. Compare main-thread CPU milliseconds per emulated frame as well as FPS. Small variations around 50 FPS are normal. The benchmark is optional and does not gate releases.
 
 PUAE’s automatic low-resolution mode avoids uploading duplicate pixel pairs in the 320-pixel game area. It can still change modes. The shader applies curvature, scanlines, mask, colour and white point in one pass. A small generated wood texture replaces live SVG noise. Switch off Bezel in Display to keep CRT shading with less browser compositing, or use CRT to disable both. These settings leave PAL timing and normal disk speed in effect after startup.
 

@@ -76,6 +76,7 @@ dispatch.resolveNames()
 dispatch.validate(features)
 writeFileSync(join(player,'dispatch.wasm'),dispatch.toBinary({}).buffer)
 dispatch.destroy()
+execFileSync(process.execPath, ['patch-core.js', player], {stdio:'inherit'})
 writeFileSync(join(player,'panel.png'),panelTexture())
 for (const size of [32,48,180,192,512]) {
   const file = 'icons/amiga-portal-' + size + '.png'

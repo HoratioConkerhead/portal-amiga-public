@@ -99,7 +99,7 @@ export async function testInput(browser,base){
       Object.defineProperty(navigator,'getGamepads',{value:()=>[window.pad]})
     })
     await p.route('**/amiga.js*',r=>r.fulfill({contentType:'text/javascript',
-      body:'export function bootAmiga({onBoot,ready}){ onBoot(window.mockCore); ready() }'}))
+      body:'export function bootAmiga({canvas,onBoot,ready}){ canvas.dataset.engine="standard"; onBoot(window.mockCore); ready() }'}))
     await p.goto(base+'play/mobile.html')
     await p.tap('#escape')
     await p.tap('#fps-toggle')
@@ -165,6 +165,17 @@ export async function testInput(browser,base){
     await p.waitForSelector('#primary:not(.locked) + #secondary:not(.locked)')
     await p.waitForFunction(()=>document.querySelector('#feedback').textContent.includes('Try turning Bezel off in Display'),null,{timeout:10000})
     assert(await p.isVisible('#fps.slow'))
+    // A comparison link must identify the *actual* engine after a fallback.
+    // Changing its indicator must leave the user's regular FPS choice intact.
+    await p.goto(base+'play/mobile.html?engine=native&fps=1')
+    await p.tap('#boot')
+    await p.waitForSelector('#fps:visible')
+    assert.match(await p.textContent('#fps'),/^Standard · /)
+    await p.tap('#escape')
+    await p.tap('#fps-toggle')
+    await p.tap('#resume')
+    await p.waitForSelector('#fps',{state:'hidden'})
+    assert.equal(await p.evaluate(()=>localStorage.getItem('amiga.touch.fps.v1')),'true')
     assert.deepEqual(errors,[])
     console.log('Passed simulated controller, disconnect, inventory and sustained 30 FPS checks')
   }finally{await p.close()}

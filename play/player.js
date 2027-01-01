@@ -1,6 +1,6 @@
-import {bootAmiga} from './amiga.js?v=2'
+import {bootAmiga} from './amiga.js?v=3'
 import {sticks} from './sticks.js?v=5'
-import {monitor} from './status.js?v=3'
+import {monitor} from './status.js?v=4'
 import {gamepad} from './gamepad.js'
 import {cacheRoom} from './room.js'
 
@@ -9,6 +9,8 @@ const all=s=>[...document.querySelectorAll(s)]
 const pressed=(b,on)=>b.setAttribute('aria-pressed',String(on))
 const canvas=$('#frame canvas'),game=$('#game'),pause=$('#pause'),restart=$('#restart')
 const address=new URL(location.href)
+const compare=address.searchParams.get('fps')==='1'
+const engineName=()=>({native:'Native',accelerated:'Helper',standard:'Standard'})[canvas.dataset.engine]
 const desktop=document.body.classList.contains('desktop')
 const defaultModel=desktop&&!address.pathname.endsWith('mobile.html')?'A500':'A1200'
 const model=['A1200','A500'].includes(address.searchParams.get('model'))?address.searchParams.get('model'):defaultModel
@@ -34,6 +36,7 @@ try {
   if(localStorage.getItem(modeKey)==='stick')mode='stick'
   showFPS=localStorage.getItem(fpsKey)==='true'
 } catch {}
+if(compare)showFPS=true
 const ready=()=>running&&!paused&&!document.body.classList.contains('tuning')
 // A physical controller always uses the stick curve, even in touch trackpad mode.
 const input=sticks(canvas,ready,unlock,()=>saved.get(aim)/100,()=>saved.get(walk),
@@ -223,8 +226,7 @@ $('#escape').onclick=()=>{
   for(const [slider,value] of saved)slider.value=value
   pressed($('#fps-toggle'),showFPS)
   pressed($('#sound'),sound)
-  $('#engine-info').textContent='PUAE · PAL · 50 Hz'+(running?
-    (canvas.dataset.engine==='accelerated'?' · Accelerated':' · Standard'):'')
+  $('#engine-info').textContent='PUAE · PAL · 50 Hz'+(running?' · '+engineName():'')
   updateAim()
   panels(null)
   show(pause)
@@ -237,7 +239,7 @@ $('#resume').onclick=()=>{
   try{
     if(!desktop)localStorage.setItem(modeKey,mode)
     for(const [slider,key] of sliders)if(!desktop||slider!==pad)localStorage.setItem(key,slider.value)
-    localStorage.setItem(fpsKey,String(showFPS))
+    if(!compare)localStorage.setItem(fpsKey,String(showFPS))
   }catch{}
   sound=$('#sound').getAttribute('aria-pressed')==='true'
   if(core?.playerGain)core.playerGain.gain.value=sound?1:0
@@ -336,6 +338,7 @@ async function start(){
       syncPause()
       reveal()
       mouseClock=monitor({core,model,version,enabled:()=>showFPS,active:()=>running&&!paused,
+        prefix:compare?engineName()+' · ':'',
         bezel:()=>settings.bezel,crt:()=>settings.fx,notify:flash})
     }
   })

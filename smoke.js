@@ -77,7 +77,9 @@ async function desktop(model) {
     await page.click('#boot')
     await page.waitForSelector('#welcome',{state:'hidden',timeout:120000})
     const engine=await page.getAttribute('canvas','data-engine')
-    assert.equal(engine,await page.evaluate(()=>WebAssembly.JSTag?'accelerated':'standard'))
+    assert.equal(engine,'native')
+    assert.deepEqual(await page.evaluate(()=>performance.getEntriesByType('resource')
+      .filter(x=>x.name.endsWith('.wasm')).map(x=>x.name.split('/').pop())),['puae-native.wasm'])
     await waitForScreen(page,model,'title')
     await page.keyboard.press('Enter',{delay:150})
     await waitForScreen(page,model,'chamber')
@@ -268,6 +270,7 @@ async function mobile() {
     for (const model of ['A1200','A500']) {
       assert.equal(await page.textContent('#quick-switch .running'),'Running '+model)
       await page.waitForSelector('#welcome',{state:'hidden',timeout:120000})
+      assert.equal(await page.getAttribute('#frame canvas','data-engine'),'native')
       await waitForScreen(page,'mobile-'+model,'title')
       await page.tap('#enter')
       await waitForScreen(page,'mobile-'+model,'chamber')

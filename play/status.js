@@ -24,7 +24,7 @@ export function equipment(ram,model,version) {
   return word(ram,map.both)===1?'both':'blue'
 }
 
-export function monitor({core,model,version,enabled,active,bezel,crt,notify}){
+export function monitor({core,model,version,enabled,active,bezel,crt,notify,prefix=''}){
   const fps=document.querySelector('#fps')
   let then=0,frames=0,slow=0,warned=false,mode,ram
   function label(id,name,icon,locked){
@@ -61,14 +61,14 @@ export function monitor({core,model,version,enabled,active,bezel,crt,notify}){
     if(!then){
       then=now
       frames=core._get_current_frame_count()
-      fps.textContent='… / 50 FPS'
+      fps.textContent=prefix+'… / 50 FPS'
     }else if(now-then>=1000){
       const count=core._get_current_frame_count(),elapsed=now-then
       const rate=(count-frames)*1000/elapsed
       then=now
       frames=count
       if(rate<0||elapsed>5000){slow=0;return}
-      fps.textContent=rate.toFixed(1)+' / 50 FPS'
+      fps.textContent=prefix+rate.toFixed(1)+' / 50 FPS'
       fps.classList.toggle('slow',rate<43)
       slow=rate<43?slow+elapsed:0
       if(slow>=6000&&!warned){

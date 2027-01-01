@@ -1,4 +1,4 @@
-import {runtime} from './runtime.js?v=1'
+import {runtime} from './runtime.js?v=2'
 
 async function load(url) {
   const response = await fetch(url)
@@ -44,6 +44,8 @@ export async function bootAmiga({ model, version, canvas, fail, progress, onBoot
   }
   write('/home/web_user/.config/retroarch/retroarch.cfg',
     'video_smooth = false\naudio_latency = 64\nsavefile_directory = "/data/saves"\n')
+  // PUAE stores drive attenuation. 90 gives 10% mechanical noise,
+  // independent of the emulated Amiga's audio and the player's mute button.
   core.callbacks.setupCoreSettingFile = path => write(path,
     `puae_model = "${model}"
 puae_kickstart = "aros"
@@ -54,7 +56,7 @@ puae_bogomem_size = "0"
 puae_floppy_multidrive = "disabled"
 puae_floppy_write_protection = "enabled"
 puae_floppy_speed = "100"
-puae_floppy_sound = "0"
+puae_floppy_sound = "90"
 puae_physical_keyboard_pass_through = "enabled"
 `)
   write('/shader/shader.glslp','shaders = 1\nshader0 = crt.glsl\nfilter_linear0 = true\n')
