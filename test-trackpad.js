@@ -19,7 +19,7 @@ export async function testTrackpad(browser,base){
       const canvas=document.querySelector('canvas')
       window.gain=.25
       window.ms=0
-      window.input=sticks(canvas,()=>true,()=>{},()=>.4,()=>50,()=>gain,()=>ms)
+      window.input=sticks(canvas,()=>true,()=>{},()=>.4,()=>50,()=>gain,()=>({time:ms,flips:window.flips}))
       window.total=[0,0,0]
       window.keys=[]
       canvas.onmousemove=e=>{total[0]+=e.movementX;total[1]+=e.movementY;total[2]++}
@@ -34,7 +34,7 @@ export async function testTrackpad(browser,base){
     const marker=()=>page.evaluate(()=>['x','y'].map(axis=>
       document.querySelector('#look').style.getPropertyValue('--finger-'+axis)))
     await touch('touchStart',point(320,130))
-    assert.deepEqual(await marker(),['20px','90px'])
+    assert.deepEqual(await marker(),['320px','130px'])
     assert.deepEqual(await motion(),[0,0,0])
     for(let i=1;i<=8;i++)await touch('touchMove',point(320+i,130-i))
     const held=await motion()
@@ -86,13 +86,28 @@ export async function testTrackpad(browser,base){
     const flick=await motion()
     assert.deepEqual(flick.slice(0,2),[156,-156])
 
+    // A long swipe can continue as fast as the game reads it, even across
+    // the 16-bit picture counter wrap. One queued picture is insufficient.
+    await page.evaluate(()=>{window.gain=2.5;window.ms=2000;window.flips=65535;window.total=[0,0,0]})
+    await touch('touchStart',point(305,90))
+    await touch('touchMove',point(353,90))
+    assert.equal((await motion())[0],120)
+    await page.evaluate(()=>window.flips=0)
+    await touch('touchMove',point(357,90))
+    assert.equal((await motion())[0],120)
+    await page.evaluate(()=>window.flips=1)
+    await touch('touchMove',point(405,90))
+    await touch('touchEnd')
+    const sweep=await motion()
+    assert.equal(sweep[0],240)
+
     // The optional stick still generates continuous motion until release.
     await page.evaluate(()=>window.gain=0)
     await touch('touchStart',point(400,100))
-    await page.waitForFunction(n=>total[2]>=n+3,flick[2],{timeout:3000})
+    await page.waitForFunction(n=>total[2]>=n+3,sweep[2],{timeout:3000})
     await touch('touchEnd')
     const released=await motion()
-    assert(released[0]>flick[0])
+    assert(released[0]>sweep[0])
     await page.waitForTimeout(100)
     assert.deepEqual(await motion(),released)
     assert.deepEqual(errors,[])

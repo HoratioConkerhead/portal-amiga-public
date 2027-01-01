@@ -14,13 +14,17 @@ The landing page and both player URLs use the **Amiga Portal** install name. Kee
 
 The desktop URL defaults to A500. Touch and the Home Screen URL default to A1200. Use `?model=A500` or `?model=A1200` to choose explicitly. The model switch asks before restarting on Disk 1. Tap Enter once the title appears.
 
-Esc on the touch layout or Options on desktop opens the browser options. Walk adjusts the stick threshold for WASD movement. Trackpad is the default touch aiming mode. At 100%, each CSS pixel of travel requests one relative mouse count. Very fast swipes are limited to reduce wraparound of the Amiga’s signed 8-bit deltas. Lifting stops input immediately. Choose Stick for continuous movement while deflected. Reset sliders affects the two visible sliders only. Defaults are 50% Walk, 100% Trackpad and 40% Stick. Save and resume applies the settings. Tap outside to cancel.
+Esc on the touch layout or Options on desktop opens the browser options. Walk adjusts the stick threshold for WASD movement. In Trackpad mode, a swipe can start anywhere on the right half of the viewport except on buttons. The original touch target keeps the gesture until release, including across the centre line and over other controls. Lifting stops input immediately. Choose Stick for continuous movement while deflected.
+
+Default sensitivities are 50% Walk, 250% Trackpad and 40% Stick. A saved choice overrides the default. Trackpad accepts 10–500%, with one relative mouse count per CSS pixel at 100%. Reset sliders affects the two visible sliders only. Save and resume applies the settings. Tap outside to cancel.
 
 The optional FPS indicator measures PUAE frames per second against the PAL target of 50. The game can redraw more slowly even at full emulation speed. Use F3 in the A1200’s 3D chambers for the in-game reading.
 
 Pair a standard controller and press a button. Use the left stick or D-pad to move and the right stick to aim. On a DualShock 4, cross jumps, circle crouches, square uses, triangle sends Enter, L1 sends game Esc and Options pauses or resumes. L2 fires blue or nudges, R2 fires orange or drops.
 
-For v0.5, `play/status.js` reads the active Disk 1 module signature and its big-endian equipment flags from PUAE Chip RAM. It never writes to that memory. Locks are visual so prompts can still accept clicks. For another release, verify both builds’ addresses, signatures, pickup states and cube handling before enabling this feature. Unknown builds retain ordinary mouse controls.
+For v0.5, `play/status.js` reads the active Disk 1 module signature, equipment flags and 3D frame counter from PUAE Chip RAM. It never writes to that memory. Locks are visual so prompts can still accept clicks. For another release, verify both builds’ addresses, signatures, frame counters, pickup states and cube handling before enabling these features. Unknown builds retain ordinary mouse controls.
+
+The Amiga game reads mouse movement as signed 8-bit deltas. To avoid reversing a fast flick, the trackpad limits each axis to 120 counts between samples. Two completed 3D pictures since a movement allow that movement to leave the limit because one picture may already be queued. Slow frames and unrecognised modules use a 350 ms limit in emulated time. Excess input is discarded immediately so the camera stays put on release.
 
 After a build, `node smoke.js --mobile` runs touch checks and `node smoke.js --desktop` exercises desktop fullscreen, pointer lock and settings. Both include the WebAssembly callback tests, menu checks and simulated controller checks. The complete suite boots both models in both layouts through Chamber 00. It checks simultaneous walking and aiming, switching between trackpad and stick, stopping aim, disk selection, pause, shader uniforms and a confirmed model switch. These tests simulate touch in desktop Chrome. Check performance and input feel on a phone separately.
 

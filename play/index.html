@@ -14,10 +14,10 @@
 <meta name="version" content="v0.5">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/amiga-portal-32.png">
 <link rel="icon" type="image/png" sizes="48x48" href="icons/amiga-portal-48.png">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 <link rel="stylesheet" href="desktop.css?v=1">
 <script defer src="puae_libretro.js?v=2"></script>
-<script type="module" src="player.js?v=6"></script>
+<script type="module" src="player.js?v=7"></script>
 <body>
 <script>
 // Pick a layout before the first paint, including on touch-enabled PCs.
@@ -92,8 +92,9 @@ document.body.classList.add(touchLayout==='touch'||(touchLayout!=='desktop'&&coa
    <button id="primary" class="locked" data-mouse="0"><svg><use href="#lock"/></svg><span class="name">Blue</span></button>
    <button id="secondary" class="locked" data-mouse="2"><svg><use href="#lock"/></svg><span class="name">Orange</span></button>
   </div>
-  <button class="row stick trackpad" id="look" aria-label="Trackpad · Swipe to aim">
-   <svg class="marks"><use href="#ring"/></svg><span class="cap"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.7"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><path d="M12 1v5M1 12h5m6 6v5m6-11h5"/></svg><span>Swipe to aim</span></span>
+  <button class="row stick trackpad" id="look" aria-label="Swipe anywhere on the right half to aim">
+   <span id="aim-surface" aria-hidden="true"></span>
+   <svg class="marks"><use href="#ring"/></svg><span class="cap"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.7"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><path d="M12 1v5M1 12h5m6 6v5m6-11h5"/></svg><span>Aim</span><small>Swipe anywhere<br>on the right half</small></span>
   </button>
   <div class="row bottom" id="disks" aria-label="DF0">
    <button disabled data-disk="1" aria-pressed="true"><svg><use href="#disk"/></svg>Disk 1</button>
@@ -123,8 +124,8 @@ document.body.classList.add(touchLayout==='touch'||(touchLayout!=='desktop'&&coa
  <div id="aim-control">
   <div><label for="walk-sensitivity">Walk sensitivity</label><output for="walk-sensitivity">50%</output>
    <input type="range" id="walk-sensitivity" min="25" max="150" step="5" value="50"></div>
-  <div><label for="trackpad-sensitivity">Trackpad sensitivity</label><output for="trackpad-sensitivity">100%</output>
-   <input type="range" id="trackpad-sensitivity" min="10" max="250" step="5" value="100"></div>
+  <div><label for="trackpad-sensitivity">Trackpad sensitivity</label><output for="trackpad-sensitivity">250%</output>
+   <input type="range" id="trackpad-sensitivity" min="10" max="500" step="5" value="250"></div>
   <div hidden><label for="sensitivity">Stick sensitivity</label><output for="sensitivity">40%</output>
    <input type="range" id="sensitivity" min="10" max="250" step="5" value="40"></div>
  </div>

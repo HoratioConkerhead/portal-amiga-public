@@ -5,19 +5,23 @@ const maps={
   A500: {vault:0x400c4,carrying:0x40696,acquired:0x40b50,both:0x4115c},
   A1200:{vault:0x400c8,carrying:0x4069a,acquired:0x40b52,both:0x4115e}
 }
+const word=(ram,i)=>ram[i]*256+ram[i+1]
+function chamberEntry(ram){
+  if(!ram||ram.length<0x5bc10||word(ram,0x5bc00)!==0x48e7||word(ram,0x5bc02)!==0xfffe||
+     word(ram,0x5bc04)!==0x33c0||word(ram,0x5bc06)!==5||word(ram,0x5bc0a)!==0x4df9)return
+  const entry=word(ram,0x5bc08)
+  if(entry===0xbeaa||entry===0xbed6)return entry
+}
 export function equipment(ram,model,version) {
   const map=maps[model]
   if(version!=='v0.5'||!map||!ram||ram.length<0x5bc10)return 'unknown'
-  const word=i=>ram[i]*256+ram[i+1]
-  if(word(0x5bc00)===0x1146&&word(0x5bc02)===0xfc27)return 'none'
-  if(word(0x5bc00)!==0x48e7||word(0x5bc02)!==0xfffe||
-     word(0x5bc04)!==0x33c0||word(0x5bc06)!==5||word(0x5bc0a)!==0x4df9)return 'unknown'
-  const entry=word(0x5bc08)
-  if(entry===0xbeaa)return word(map.vault)===1?'carry':'none'
+  if(word(ram,0x5bc00)===0x1146&&word(ram,0x5bc02)===0xfc27)return 'none'
+  const entry=chamberEntry(ram)
+  if(entry===0xbeaa)return word(ram,map.vault)===1?'carry':'none'
   if(entry!==0xbed6)return 'unknown'
-  if(word(map.carrying)===1)return 'carry'
-  if(!word(map.acquired))return 'none'
-  return word(map.both)===1?'both':'blue'
+  if(word(ram,map.carrying)===1)return 'carry'
+  if(!word(ram,map.acquired))return 'none'
+  return word(ram,map.both)===1?'both':'blue'
 }
 
 export function monitor({core,model,version,enabled,active,bezel,crt,notify}){
@@ -77,4 +81,10 @@ export function monitor({core,model,version,enabled,active,bezel,crt,notify}){
   }
   sample()
   setInterval(sample,250)
+  // Reuse the live Chip RAM view. In v0.5 both machines count complete
+  // 3D pictures at flips (0x24bd4 + 0x5c00). Other modules use PAL time alone.
+  return function mouseClock(){
+    return {time:core._get_current_frame_count()*20,
+      flips:chamberEntry(ram)?word(ram,0x2a7d4):undefined}
+  }
 }

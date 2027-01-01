@@ -1,5 +1,75 @@
 import assert from 'node:assert/strict'
 
+async function testAimSurface(page,touch){
+  // Test the rendered targets, including on tablets where the monitor is
+  // shorter than the viewport. The gaps between buttons are part of the pad.
+  for(const [width,height,inset] of [[568,320,0],[1024,768,0],[844,390,47]]){
+    await page.setViewportSize({width,height})
+    const result=await page.evaluate(inset=>{
+      const game=document.querySelector('#game')
+      for(const side of ['left','right'])game.style.setProperty('--safe-'+side,inset+'px')
+      const at=(x,y)=>document.elementFromPoint(x,y)?.closest('button')
+      const look=document.querySelector('#look')
+      const buttons=[...document.querySelectorAll('#right .row button')]
+      const obscured=buttons.filter(button=>{
+        const r=button.getBoundingClientRect()
+        return at(r.x+r.width/2,r.y+r.height/2)!==button
+      }).map(b=>b.id||b.textContent)
+      const misses=[]
+      for(let y=1;y<innerHeight;y+=25){
+        if(at(innerWidth/2-1,y)===look)misses.push('left')
+        for(let x=innerWidth/2;x<innerWidth;x+=18){
+          const hit=at(x,y)
+          if(hit!==look&&!buttons.includes(hit))misses.push([x,y])
+        }
+      }
+      return {obscured,misses}
+    },inset)
+    assert.deepEqual(result,{obscured:[],misses:[]},'Touch targets at '+width+'x'+height)
+  }
+  const surface=page.locator('#aim-surface')
+  assert.deepEqual(await surface.boundingBox(),{x:422,y:0,width:422,height:390})
+  await page.evaluate(()=>{
+    window.swipes=[]
+    const canvas=document.querySelector('#frame canvas')
+    for(const type of ['mousedown','mouseup','touchstart','mousemove']){
+      canvas.addEventListener(type,e=>swipes.push(type==='mousemove'?[e.movementX,e.movementY]:type))
+    }
+  })
+  const finger={id:1,x:429,y:218}
+  await touch('touchStart',finger)
+  await touch('touchMove',{...finger,x:409,y:230})
+  await touch('touchEnd')
+  assert.deepEqual(await page.evaluate(()=>swipes),[[-50,30]])
+  // A second finger can fire while the first finger is still aiming.
+  const primary=await page.locator('#primary').boundingBox()
+  const fire={id:2,x:primary.x+primary.width/2,y:primary.y+primary.height/2}
+  await page.evaluate(()=>swipes.length=0)
+  await touch('touchStart',finger)
+  await touch('touchStart',finger,fire)
+  await touch('touchMove',{...finger,x:441},fire)
+  await touch('touchEnd')
+  await page.waitForFunction(()=>swipes.includes('mouseup'))
+  assert.deepEqual(await page.evaluate(()=>swipes),['mousedown',[30,0],'mouseup'])
+  // Crossing a mouse button or releasing on a disk must not activate it.
+  await page.evaluate(()=>swipes.length=0)
+  await touch('touchStart',{...finger,x:560})
+  for(const selector of ['#primary','#secondary','[data-disk="2"]']){
+    const r=await page.locator(selector).boundingBox()
+    await touch('touchMove',{id:1,x:r.x+r.width/2,y:r.y+r.height/2})
+  }
+  await touch('touchEnd')
+  assert(await page.evaluate(()=>swipes.length>0&&swipes.every(Array.isArray)))
+  assert.equal(await page.getAttribute('[data-disk="1"]','aria-pressed'),'true')
+  await page.tap('#crt')
+  assert(await page.isVisible('#game:not(.crt)'))
+  assert.equal(await page.evaluate(()=>document.elementFromPoint(530,195).closest('button')?.id),'look')
+  await page.tap('#crt')
+  assert(await page.isVisible('#game.crt'))
+  assert(await page.isVisible('#aim-surface'))
+  console.log('Passed right-half aiming, button priority, edge crossing and CRT toggle')
+}
+
 // Exercise controller inputs and unusual timing deterministically, independently
 // of the two real PUAE boot checks in smoke.js.
 export async function testInput(browser,base){
@@ -36,9 +106,10 @@ export async function testInput(browser,base){
     await p.tap('#resume')
     await p.tap('#boot')
     await p.waitForSelector('#welcome',{state:'hidden'})
-    // A quick flick must not consume the next native button tap.
     const session=await p.context().newCDPSession(p)
     const touch=(type,...touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints})
+    await testAimSurface(p,touch)
+    // A quick flick must not consume the next native button tap.
     const padRect=await p.locator('#look').boundingBox()
     const finger={id:1,x:padRect.x+25,y:padRect.y+40}
     await touch('touchStart',finger)

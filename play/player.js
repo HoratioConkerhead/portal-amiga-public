@@ -1,6 +1,6 @@
 import {bootAmiga} from './amiga.js?v=2'
-import {sticks} from './sticks.js?v=4'
-import {monitor} from './status.js?v=2'
+import {sticks} from './sticks.js?v=5'
+import {monitor} from './status.js?v=3'
 import {gamepad} from './gamepad.js'
 import {cacheRoom} from './room.js'
 
@@ -16,7 +16,7 @@ const next=model==='A1200'?'A500':'A1200'
 const version=$('meta[name="version"]').content
 const portrait=matchMedia('(orientation:portrait)')
 const rotate=()=>!desktop&&portrait.matches
-let core, running=false, paused=false, sound=true, timer
+let core, running=false, paused=false, sound=true, timer, mouseClock
 const aim=$('#sensitivity'),walk=$('#walk-sensitivity'),pad=$('#trackpad-sensitivity')
 const sliders=new Map([[aim,'amiga.touch.aim.v1'],[walk,'amiga.touch.walk.v1'],[pad,'amiga.touch.trackpad.v1']])
 const modeKey='amiga.touch.look.v1',fpsKey='amiga.touch.fps.v1'
@@ -37,12 +37,11 @@ try {
 const ready=()=>running&&!paused&&!document.body.classList.contains('tuning')
 // A physical controller always uses the stick curve, even in touch trackpad mode.
 const input=sticks(canvas,ready,unlock,()=>saved.get(aim)/100,()=>saved.get(walk),
-  ()=>mode==='trackpad'?saved.get(pad)/100:0,()=>core._get_current_frame_count()*20)
+  ()=>mode==='trackpad'?saved.get(pad)/100:0,()=>mouseClock())
 function showAimControl(){
   const trackpad=mode==='trackpad'
   $('#look').classList.toggle('trackpad',trackpad)
-  $('#look').setAttribute('aria-label',trackpad?'Trackpad · Swipe to aim':'Mouse look stick')
-  $('#look .cap span').textContent=trackpad?'Swipe to aim':'Aim'
+  $('#look').setAttribute('aria-label',trackpad?'Swipe anywhere on the right half to aim':'Mouse look stick')
 }
 showAimControl()
 function unlock(){
@@ -336,7 +335,7 @@ async function start(){
       unlock()
       syncPause()
       reveal()
-      monitor({core,model,version,enabled:()=>showFPS,active:()=>running&&!paused,
+      mouseClock=monitor({core,model,version,enabled:()=>showFPS,active:()=>running&&!paused,
         bezel:()=>settings.bezel,crt:()=>settings.fx,notify:flash})
     }
   })

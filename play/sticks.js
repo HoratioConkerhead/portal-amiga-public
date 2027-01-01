@@ -1,6 +1,6 @@
 // PUAE consumes physical keyboard codes and relative mouse motion on the canvas.
 export function sticks(canvas, ready, unlock, sensitivity, walkSensitivity,
-                       trackpadSensitivity=()=>0, clock=()=>performance.now()) {
+                       trackpadSensitivity=()=>0, clock=()=>({time:performance.now()})) {
   const active = new Map()
   const down = new Set()
   const pending = new Map()
@@ -38,14 +38,20 @@ export function sticks(canvas, ready, unlock, sensitivity, walkSensitivity,
   }
   // The game samples signed 8-bit mouse deltas. A large flick can wrap
   // backwards, even when split across several events or a quick re-touch.
-  // Bound travel since any sample in the last 350 ms, including a busy
-  // A500 frame. Drop excess immediately so lifting never leaves a queue.
+  // A picture may already have been queued when a swipe arrives. After
+  // two new pictures the game has sampled the mouse again. Keep the 350 ms
+  // fallback for slow frames and unknown modules. Never queue motion on lift.
   const recent=[]
   const limit=(delta,prior=0)=>Math.max(-120-prior,Math.min(120-prior,delta))
   function swipe(dx,dy) {
     if (!dx&&!dy) return
-    const time=clock()
-    while (recent.length&&recent[0].time<=time-350) recent.shift()
+    const {time,flips}=clock()
+    while (recent.length) {
+      const first=recent[0]
+      const sampled=flips!=null&&first.flips!=null&&((flips-first.flips)&0xffff)>=2
+      if (!sampled&&time-first.time<350) break
+      recent.shift()
+    }
     let x=limit(dx),y=limit(dy),sx=0,sy=0
     for (let i=recent.length-1;i>=0;i--) {
       sx+=recent[i].x
@@ -53,7 +59,7 @@ export function sticks(canvas, ready, unlock, sensitivity, walkSensitivity,
       x=limit(x,sx)
       y=limit(y,sy)
     }
-    if (x||y) recent.push({time,x,y})
+    if (x||y) recent.push({time,flips,x,y})
     move(x,y)
   }
   function aim(now) {
@@ -98,8 +104,8 @@ export function sticks(canvas, ready, unlock, sensitivity, walkSensitivity,
       swipe(x-pad.x,y-pad.y)
       pad.x=x
       pad.y=y
-      el.style.setProperty('--finger-x',e.clientX-pad.rect.left+'px')
-      el.style.setProperty('--finger-y',e.clientY-pad.rect.top+'px')
+      el.style.setProperty('--finger-x',e.clientX+'px')
+      el.style.setProperty('--finger-y',e.clientY+'px')
       return
     }
     const r=el.getBoundingClientRect(), radius=r.width*.215
@@ -142,7 +148,7 @@ export function sticks(canvas, ready, unlock, sensitivity, walkSensitivity,
       const gain=el.id==='look'&&trackpadSensitivity()
       if (gain>0) {
         steer(el,0,0)
-        input.pad={gain,startX:e.clientX,startY:e.clientY,x:0,y:0,rect:el.getBoundingClientRect()}
+        input.pad={gain,startX:e.clientX,startY:e.clientY,x:0,y:0}
       }
       active.set(e.pointerId,input)
       el.classList.add('active')

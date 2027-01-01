@@ -181,24 +181,33 @@ dialog button[aria-pressed=true]{color:var(--ice);border-color:#7cf0ea}
 #right{--disk-offset:max(clamp(6px,2dvh,10px),env(safe-area-inset-bottom,0px))}
 #game #right .action,#game #look.trackpad{width:min(96%,clamp(98px,calc(142*var(--h)/390),210px))}
 #disks{top:auto;bottom:var(--disk-offset);transform:translateX(-50%)}
-/* The pad starts just below the mouse buttons. A captured swipe can
-   continue past its edge without firing or switching disks. */
+/* One pointer owner for the visible pad and the whole right half. Keep the
+   button untransformed so the fixed surface and touch ring use the viewport. */
+#aim-surface{display:none}
+.touch #game:has(#welcome[hidden]) #look.trackpad #aim-surface{
+ display:block;position:fixed;inset:0 0 0 50%;touch-action:none
+}
+/* Raised buttons take their own touches. Gaps in their rows still aim. */
+.touch #right :is(.system,.action,#disks){z-index:1;pointer-events:none}
+.touch #right :is(.system,.action,#disks) button{pointer-events:auto}
 #game #look.trackpad{
  top:calc(59% - var(--diameter)/2);bottom:calc(var(--disk-offset) + max(44px,47*var(--u)) + var(--gap));
  height:auto;max-height:calc(1.6*var(--diameter));
- transform:translateX(-50%);border-radius:calc(.3*var(--tap));overflow:hidden;cursor:crosshair;
+ left:0;right:0;margin-inline:auto;transform:none;border-radius:calc(.3*var(--tap));overflow:visible;cursor:crosshair;
  background:radial-gradient(#b5e5f21f .8px,transparent 1px) center/8px 8px,
    linear-gradient(155deg,#20303df7,#0a151ff7 75%);
  border:1px solid #afc6d28c;box-shadow:inset 0 2px 6px #0009,0 1px 0 #ffffff40,0 2px 6px #0005
 }
 #look.trackpad .marks{display:none}
+#look:not(.trackpad) .cap small{display:none}
 #look.trackpad .cap{width:100%;height:100%;border:0;box-shadow:none;background:none;gap:7px}
 #look.trackpad .cap span{font-size:clamp(9px,calc(10*var(--u)),14px)}
+#look.trackpad .cap small{font:500 clamp(10px,calc(11*var(--u)),15px)/1.3 "Segoe UI",Arial,sans-serif;color:#bdd3df;text-transform:none;letter-spacing:0;margin-top:-4px}
 #look.trackpad .cap svg{width:calc(.25*var(--diameter));height:calc(.25*var(--diameter));stroke-width:1.5}
 #look.trackpad.active{border-color:var(--ice)}
 #look.trackpad.active .cap{opacity:.18}
 #look.trackpad.active:after{
- content:"";position:absolute;pointer-events:none;left:clamp(0px,var(--finger-x),100%);top:clamp(0px,var(--finger-y),100%);
+ content:"";position:fixed;pointer-events:none;left:var(--finger-x);top:var(--finger-y);
  width:36px;height:36px;transform:translate(-50%,-50%);border-radius:50%;border:1px solid var(--ice);
  background:#80f2ee22;box-shadow:0 0 12px #80f2ee50
 }
