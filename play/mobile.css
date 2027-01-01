@@ -10,15 +10,26 @@ svg{display:block;width:1.4em;height:1.4em;fill:none;stroke:currentColor;stroke-
  --side:calc((100vw - var(--panel))/2);--u:min(calc(var(--h)/390),calc((var(--side) - var(--inset))/154));--type:calc(var(--u)*11);
  width:100vw;height:var(--h);display:grid;grid-template-columns:1fr var(--panel) 1fr;background:var(--dark);position:relative;isolation:isolate}
 aside{position:relative;isolation:isolate;display:grid;justify-items:center;overflow:hidden;font-size:var(--type);text-transform:uppercase;letter-spacing:.04em}
-#game.crt~#rotate:before,#game.crt:before{background-image:url("monitor.webp");background-position:left center;background-size:auto 100%;background-repeat:no-repeat}
+#game.crt:before{background-image:url("monitor.webp");background-repeat:no-repeat}
 /* The grid sizes the controls. The picture uses the full landscape viewport. */
 #game:not(.crt){height:100dvh;background:#000}
 aside{z-index:2}
 #frame{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,calc(100dvh*4/3));aspect-ratio:4/3;overflow:hidden;background:#01060a}
 /* 1920 × 1080 overlay, glass centred at (960,520). The close crop
    shows 800 source rows. Keep the touch targets fixed across CRT changes. */
-#game.crt{--scale:min(calc(var(--h)/800),calc(var(--panel)/988));overflow:hidden;background:#100d0b}
-#game.crt:before{content:"";position:absolute;left:50%;top:50%;width:calc(1920*var(--scale));height:calc(1080*var(--scale));transform:translate(-50%,-48.148148%);background-size:100% 100%;pointer-events:none;z-index:1}
+#game.crt{--scale:min(calc(var(--h)/800),calc(var(--panel)/988));overflow:hidden}
+/* Only expose the monitor casing. The wall runs behind both control columns. */
+#game.crt:before{content:"";position:absolute;left:50%;top:50%;width:calc(1248*var(--scale));height:calc(956*var(--scale));transform:translate(-50%,-51.46444%);background-size:calc(1920*var(--scale)) calc(1080*var(--scale));background-position:center calc(-28*var(--scale));background-color:#090b0f;pointer-events:none;z-index:1;box-shadow:0 6px 22px #1d100cbb}
+#game.crt,#game.crt~#rotate:before{
+ --board:clamp(58px,22dvh,180px);
+ background-color:#95694d;
+ background-image:
+   linear-gradient(180deg,#ffd2a41a,transparent 35%,#1b0e0a59),
+   repeating-linear-gradient(90deg,#331f17 0 2px,#ffdfb668 2px 3px,transparent 4px calc(var(--board) - 5px),#56332052 calc(var(--board) - 2px),#3a231b var(--board)),
+   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='384' height='768'%3E%3Cfilter id='grain' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.13 .008' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.34 0 0 0 .37 .28 0 0 0 .245 .21 0 0 0 .17 0 0 0 0 1'/%3E%3C/filter%3E%3Cpath fill='%2395694d' filter='url(%23grain)' d='M0 0h384v768H0z'/%3E%3C/svg%3E");
+ background-position:center,center,center;
+ background-size:100% 100%,calc(2 * var(--board)) 100%,calc(4 * var(--board)) calc(8 * var(--board))
+}
 .crt #frame{width:calc(990*var(--scale));z-index:1;clip-path:url(#glassCutout)}
 .crt #feedback{z-index:2;bottom:9%;pointer-events:none}
 aside button,dialog button{--shine:rgba(255,255,255,.07);background:linear-gradient(180deg,var(--shine),transparent 65%),var(--pad);border:1px solid var(--edge);border-radius:calc(12*var(--u));box-shadow:0 2px 6px #0005,inset 0 1px #ffffff17;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);text-transform:uppercase;letter-spacing:.045em;font-weight:750}
