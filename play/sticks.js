@@ -1,0 +1,108 @@
+// PUAE consumes physical keyboard codes and relative mouse motion on the canvas.
+export function sticks(canvas, ready, unlock) {
+  const active = new Map()
+  const down = new Set()
+  const pending = new Map()
+  let vx=0, vy=0, dx=0, dy=0, last=0, frame=0
+  function send(code, on) {
+    if (down.has(code)===on) return
+    if (on) down.add(code)
+    else down.delete(code)
+    if (code.startsWith('mouse')) {
+      const button = Number(code.slice(5))
+      canvas.dispatchEvent(new MouseEvent(on?'mousedown':'mouseup',{
+        button, buttons: (down.has('mouse0')?1:0) | (down.has('mouse2')?2:0),
+        bubbles:true, cancelable:true
+      }))
+    } else {
+      const key = code==='Space'?' ':code==='ControlLeft'?'Control':code.replace(/^(Key|Digit)/,'')
+      canvas.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{key,code,bubbles:true,cancelable:true}))
+    }
+  }
+  function hold(code) {
+    clearTimeout(pending.get(code))
+    pending.delete(code)
+    send(code,true)
+  }
+  function lift(code, delay) {
+    // Give the Amiga time to sample even a very short tap.
+    clearTimeout(pending.get(code))
+    pending.set(code,setTimeout(()=>{pending.delete(code);send(code,false)},Math.max(0,delay)))
+  }
+  function pulse(code) {hold(code);lift(code,120)}
+  function aim(now) {
+    const dt=Math.max(0,Math.min(50,now-last))/1000
+    last=now
+    dx+=vx*dt
+    dy+=vy*dt
+    const x=Math.trunc(dx), y=Math.trunc(dy)
+    dx-=x
+    dy-=y
+    if (x||y) canvas.dispatchEvent(new MouseEvent('mousemove',{
+      movementX:x,movementY:y,bubbles:true,cancelable:true
+    }))
+    frame=requestAnimationFrame(aim)
+  }
+  function steer(el,x,y) {
+    const size=Math.hypot(x,y)
+    if (el.id==='walk') {
+      send('KeyA',x<-.35)
+      send('KeyD',x>.35)
+      send('KeyW',y<-.35)
+      send('KeyS',y>.35)
+    } else if (size<=.13) {
+      // Only the cap springs back. Never send a compensating mouse movement.
+      cancelAnimationFrame(frame)
+      frame=vx=vy=dx=dy=0
+    } else {
+      const rate=390*Math.pow((size-.13)/.87,1.65)/size
+      vx=x*rate
+      vy=y*rate
+      if (!frame) {last=performance.now();frame=requestAnimationFrame(aim)}
+    }
+  }
+  function drag(e) {
+    const input=active.get(e.pointerId)
+    if (!input?.cap) return
+    const {el,cap}=input
+    const r=el.getBoundingClientRect(), radius=r.width*.215
+    const x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2
+    const scale=Math.max(radius,Math.hypot(x,y))
+    cap.style.transform='translate('+x*radius/scale+'px,'+y*radius/scale+'px)'
+    steer(el,x/scale,y/scale)
+  }
+  function release(id) {
+    const input=active.get(id)
+    if (!input) return
+    active.delete(id)
+    const {el,cap,code,start}=input
+    el.classList.remove('active')
+    if (cap) {cap.style.transform='';steer(el,0,0)}
+    else lift(code,100-performance.now()+start)
+  }
+  function reset() {
+    for (const id of active.keys()) release(id)
+    for (const timer of pending.values()) clearTimeout(timer)
+    pending.clear()
+    for (const code of down) send(code,false)
+  }
+  for (const el of document.querySelectorAll('.stick,[data-code],[data-mouse]')) {
+    el.onpointerdown=e=>{
+      e.preventDefault()
+      if (!ready()||[...active.values()].some(input=>input.el===el)) return
+      unlock()
+      el.setPointerCapture(e.pointerId)
+      const cap=el.querySelector('.cap')
+      const code=el.dataset.code || 'mouse'+el.dataset.mouse
+      active.set(e.pointerId,{el,cap,code,start:performance.now()})
+      el.classList.add('active')
+      if (cap) drag(e)
+      else hold(code)
+    }
+    el.onpointermove=drag
+    el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>release(e.pointerId)
+  }
+  window.addEventListener('blur',reset)
+  document.addEventListener('visibilitychange',reset)
+  return {reset,pulse}
+}

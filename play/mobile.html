@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#020e19">
+<title>Portal on the Amiga • Mobile test · v0.5</title>
+<meta name="version" content="v0.5">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="mobile.css">
+<script defer src="puae_libretro.js"></script>
+<script type="module" src="mobile.js"></script>
+<body>
+<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <filter id="temperature" color-interpolation-filters="sRGB"><feColorMatrix id="tint" type="matrix"/></filter>
+ <clipPath id="glassCutout" clipPathUnits="objectBoundingBox"><path d="M .017 .046 Q .019 .030 .036 .028 Q .50 -.014 .963 .031 Q .98 .032 .982 .051 Q 1.015 .5 .98 .944 Q .979 .959 .96 .962 Q .50 1.025 .036 .961 Q .017 .96 .016 .94 Q -.010 .5 .017 .046 Z"/></clipPath>
+ <symbol id="hand" viewBox="0 0 32 32"><path d="M9 26c-2-1-6-8-6-10 .1-1.9 2.5-2.5 3.7-1l3.2 4V8a2 2 0 0 1 4 0v7-10a2 2 0 0 1 4 0v10-8a2 2 0 0 1 4 0v9-6a2 2 0 0 1 4 0v10c0 4-2.2 6.7-4 8H12Z"/><path d="M14 19h5m-2.5-2.5v5"/></symbol>
+ <symbol id="portal" viewBox="0 0 32 32"><g transform="rotate(19 16 16)"><ellipse cx="16" cy="16" rx="8.4" ry="13.5" stroke-width="2.5"/><path d="M17 6c-4 0-6 7-6 11m10-3c0 5-2 10-5 12M4 17v-1m24-2v1M7 5v-1m18 23v1" stroke-width="1.3"/></g></symbol>
+ <symbol id="lock" viewBox="0 0 32 32"><rect x="7" y="13" width="18" height="15" rx="3"/><path d="M11 13V9a5 5 0 0 1 10 0v4M16 19v3"/></symbol>
+ <symbol id="nudge" viewBox="0 0 32 32"><path d="M3 12l9-5 9 5v10l-9 5-9-5zm0 0 9 5 9-5m-9 5v10M24 16h6m-3-4 3 4-3 4"/></symbol>
+ <symbol id="drop" viewBox="0 0 32 32"><path d="M8 7l8-4 8 4v9l-8 4-8-4zm0 0 8 4 8-4m-8 4v9m0 2v7m-4-3 4 3 4-3M5 29h4m14 0h4"/></symbol>
+ <symbol id="disk" viewBox="0 0 24 24"><path d="M3 3h15l3 3v15H3z"/><path d="M7 3v7h10V3m-3.2 2v3M7 21v-7h10v7"/></symbol>
+ <symbol id="ring" viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" stroke-width="1.6" stroke-dasharray=".6 6.207" opacity=".36"/><g fill="currentColor" stroke="none"><path d="M54 13l6-6 6 6zM54 107l6 6 6-6zM13 54l-6 6 6 6zM107 54l6 6-6 6z"/></g></symbol>
+ <symbol id="corners" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></symbol>
+ <symbol id="shrink" viewBox="0 0 24 24"><path d="M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5"/></symbol>
+</defs>
+</svg>
+<main class="crt" id="game" aria-label="Landscape Amiga player">
+ <aside id="left">
+  <div class="row system">
+   <button id="escape" aria-label="Esc · Pause and options"><svg viewBox="0 0 16 18"><path stroke-width="3.5" d="M4 3v12m8-12v12"/></svg>Esc</button>
+   <h2 id="display-label">Display <small>4:3</small></h2>
+   <button id="adjust" aria-label="Display settings" title="Display settings" aria-expanded="false">
+    <svg viewBox="0 0 24 24"><path d="M3 5h3m4 0h11M3 12h11m4 0h3M3 19h4m4 0h10"/><circle cx="8" cy="5" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="9" cy="19" r="2"/></svg>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+   </button>
+   <button id="quick-switch" class="switch-model" aria-haspopup="dialog"><span class="running"></span><strong></strong></button>
+  </div>
+  <div class="row action">
+   <button id="enter" data-code="Enter"><svg viewBox="0 0 32 32"><path d="M27 6v13H5m8-8-8 8 8 8"/></svg>Enter</button>
+   <button id="pick" data-code="KeyE"><svg><use href="#hand"/></svg><span class="name">Pick up</span></button>
+  </div>
+  <button class="row stick" id="walk" aria-label="Walk stick">
+    <svg class="marks"><use href="#ring"/></svg><span class="cap"><svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M9 5l3-3 3 3m-6 14 3 3 3-3M5 9l-3 3 3 3m14-6 3 3-3 3"/></svg><span>Walk</span></span>
+  </button>
+  <div class="row bottom">
+   <button id="duck" data-code="ControlLeft" aria-label="Hold to crouch" title="Crouch"><svg viewBox="0 0 32 32" stroke-width="2.8"><circle cx="20" cy="7" r="3" fill="currentColor" stroke="none"/><path d="M15.5 12L8 20l10 1 4 7h4m-10-16 4 6 7-1M8 20l3 6-7 1M4 4h8"/></svg></button>
+   <button id="jump" data-code="Space"><svg viewBox="0 0 24 24" stroke-width="2.5"><path d="M12 21V4m-7 7 7-7 7 7"/></svg>Jump</button>
+  </div>
+  <section class="tune" aria-label="Display settings">
+   <button data-key="bezel">Bezel</button>
+   <button data-key="fx">CRT effect</button>
+   <button data-key="curve">Curve</button>
+   <button id="reset">Reset</button>
+   <button class="switch-model" aria-haspopup="dialog"></button>
+  </section>
+ </aside>
+ <div id="display"><div id="frame"><canvas tabindex="0" aria-label="Amiga display"></canvas><div id="welcome"><span id="spec"></span><h1>PORTAL</h1><button id="boot">Start Amiga</button><p id="progress" role="status">AROS Kickstart · Three disks</p><a href="./">Classic player</a></div></div><output id="feedback" aria-live="polite"></output></div>
+ <aside id="right">
+  <div class="row system">
+   <button id="crt" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="3"/><path d="M7 9h10M7 13h10M9 21h6"/></svg>CRT</button>
+   <button id="expand" aria-label="Full screen"><svg><use href="#corners"/></svg></button>
+  </div>
+  <div class="row action">
+   <button id="primary" data-mouse="0"><svg><use href="#portal"/></svg><span class="name">Blue</span></button>
+   <button id="secondary" data-mouse="2"><svg><use href="#portal"/></svg><span class="name">Orange</span></button>
+  </div>
+  <button class="row stick" id="look" aria-label="Mouse look stick">
+   <svg class="marks"><use href="#ring"/></svg><span class="cap"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.7"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><path d="M12 1v5M1 12h5m6 6v5m6-11h5"/></svg><span>Aim</span></span>
+  </button>
+  <div class="row bottom" id="disks" aria-label="DF0">
+   <button disabled data-disk="1" aria-pressed="true"><svg><use href="#disk"/></svg>Disk 1</button>
+   <button disabled data-disk="2" aria-pressed="false"><svg><use href="#disk"/></svg>Disk 2</button>
+   <button disabled data-disk="3" aria-pressed="false"><svg><use href="#disk"/></svg>Disk 3</button>
+  </div>
+  <section class="tune" aria-label="CRT picture settings">
+   <div id="profiles" role="group" aria-label="CRT type">
+    <button data-profile="slot" title="Commodore 1084S slot mask">1084S</button>
+    <button data-profile="grille" title="Aperture grille">Grille</button>
+   </div>
+   <label>Colour<output for="saturation"></output><input id="saturation" type="range" min="0" max="150"></label>
+   <label>White<output for="white"></output><input id="white" type="range" min="6500" max="9700" step="100"></label>
+   <label>Mask<output for="mask"></output><input id="mask" type="range" min="0" max="100"></label>
+   <button id="done">Done</button>
+  </section>
+ </aside>
+</main>
+<dialog id="pause" aria-labelledby="pause-heading">
+ <header class="option-title"><h2 id="pause-heading">Options</h2><span class="running"></span></header>
+ <button class="switch-model" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h17l-4-4M21 16H4l4 4"/></svg><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+ <p>Tap Enter at the title. Lift Aim to stop turning. When carrying a cube, Blue nudges and Orange drops. Game Esc opens the Amiga menu.</p>
+ <fieldset><button id="send-esc">Game Esc</button><button id="sound" aria-pressed="true">Sound</button><button id="keys">Keys</button></fieldset>
+ <fieldset id="extra" hidden></fieldset>
+ <fieldset><button id="resume">Resume</button></fieldset>
+</dialog>
+<dialog id="restart" aria-labelledby="restart-title" aria-describedby="restart-copy">
+ <span class="running"></span>
+ <h2 id="restart-title"></h2>
+ <p id="restart-copy"></p>
+ <fieldset><button id="cancel-switch" autofocus>Cancel</button><button id="confirm-switch"></button></fieldset>
+</dialog>
+<section id="rotate">
+ <strong>PORTAL &nbsp;/&nbsp; AMIGA</strong>
+ <svg viewBox="0 0 210 156" stroke-width="3" aria-hidden="true">
+   <rect x="78" y="10" width="54" height="110" rx="10" stroke="#7491a6" stroke-dasharray="4 6" opacity=".66"/>
+   <path d="M141 23q29 9 31 44m-9-8 9 9 8-11" stroke="#ff9948"/>
+   <path d="M69 130q-29-9-31-44m9 8-9-9-8 11" stroke="#51c2ff"/>
+   <rect x="48" y="49" width="114" height="58" rx="10" stroke="#e2f2fa" fill="#0b1d2c"/>
+   <path d="M55 74v8" stroke="#e2f2fa"/>
+   <g fill="none"><ellipse cx="92" cy="78" rx="8" ry="16" transform="rotate(18 92 78)" stroke="#51c2ff"/><ellipse cx="119" cy="78" rx="8" ry="16" transform="rotate(18 119 78)" stroke="#ff9948"/></g>
+ </svg>
+ <h1>Rotate your phone</h1><p>Turn to landscape to play.</p>
+</section>
+</body>
+</html>

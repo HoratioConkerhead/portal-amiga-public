@@ -115,8 +115,91 @@ async function run(model) {
     await page.close()
   }
 }
+async function mobile() {
+  const page = await browser.newPage({viewport:{width:390,height:844}, isMobile:true,hasTouch:true})
+  const errors=[]
+  page.on('pageerror',e=>{console.error(e.message);errors.push(e.message)})
+  page.on('console',m=>{if(m.type()==='error')console.error(m.text().slice(0,200))})
+  const snap=name=>page.screenshot({path:'dist/checks/mobile-'+name+'.png'})
+  try {
+    await page.goto('http://127.0.0.1:'+server.address().port+'/play/mobile.html')
+    assert(await page.isVisible('#rotate'))
+    await page.setViewportSize({width:844,height:390})
+    await snap('start')
+    await page.tap('#boot')
+    for (const model of ['A1200','A500']) {
+      assert.equal(await page.textContent('#quick-switch .running'),'Running '+model)
+      await page.waitForSelector('#welcome',{state:'hidden',timeout:120000})
+      await waitForScreen(page,'mobile-'+model,'title')
+      await page.tap('#enter')
+      await waitForScreen(page,'mobile-'+model,'chamber')
+      const session=await page.context().newCDPSession(page)
+      const touch=(type,...touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints})
+      const centre=async (selector,id)=>{
+        const r=await page.locator(selector).boundingBox()
+        return {x:r.x+r.width/2,y:r.y+r.height/2,id}
+      }
+      const walk=await centre('#walk',1), look=await centre('#look',2)
+      await page.evaluate(()=>{
+        window.inputs=[]
+        for(const type of ['keydown','keyup','mousemove','mousedown','mouseup'])
+          document.querySelector('canvas').addEventListener(type,e=>{
+            const value=type==='mousemove'?e.movementX:(e.code??e.button)
+            window.inputs.push(type+':'+value)
+          })
+      })
+      await touch('touchStart',walk)
+      await touch('touchStart',walk,look)
+      await touch('touchMove',{...walk,y:walk.y-22},{...look,x:look.x+20})
+      await page.waitForTimeout(420)
+      await touch('touchEnd')
+      const before=await page.evaluate(()=>window.inputs.length)
+      await page.waitForTimeout(350)
+      assert.equal(await page.evaluate(()=>window.inputs.length),before,'Aim drift after release')
+      for(const id of ['primary','secondary','jump','duck','pick'])await page.tap('#'+id)
+      await page.waitForTimeout(200)
+      const inputs=await page.evaluate(()=>window.inputs)
+      assert(inputs.some(i=>i.startsWith('mousemove:')&&Number(i.split(':')[1])>0))
+      for(const event of ['keydown:KeyW','keyup:KeyW','keyup:ControlLeft','keyup:KeyE','keyup:Space','mousedown:0','mouseup:0','mousedown:2','mouseup:2'])assert(inputs.includes(event),event)
+      await snap(model+'-moved')
+      const gear=await centre('#adjust',1)
+      await page.touchscreen.tap(gear.x,gear.y)
+      await page.tap('[data-key="curve"]')
+      await page.locator('#white').fill('8000')
+      await snap(model+'-display')
+      await page.tap('#reset')
+      await page.touchscreen.tap(gear.x,gear.y)
+      assert.equal(await page.getAttribute('#adjust','aria-expanded'),'false')
+      for(const n of [2,3,1]){
+        const sel='[data-disk="'+n+'"]'
+        await page.tap(sel)
+        assert.equal(await page.getAttribute(sel,'aria-pressed'),'true')
+        await page.waitForTimeout(450)
+      }
+      await page.tap('#escape')
+      await snap(model+'-options')
+      await page.tap('#resume')
+      await page.tap('#quick-switch')
+      await page.tap('#cancel-switch')
+      await page.tap('#crt')
+      await snap(model+'-flat')
+      await page.tap('#crt')
+      if(model==='A1200'){
+        await page.tap('#quick-switch')
+        await Promise.all([page.waitForURL('**/mobile.html?model=A500*'),page.tap('#confirm-switch')])
+        await page.waitForSelector('#welcome:visible')
+      }
+      console.log('Mobile',model,'passed')
+    }
+    assert.deepEqual(errors,[])
+  } finally {
+    await snap('last')
+    await page.close()
+  }
+}
 try {
-  for (const model of ['A500','A1200']) await run(model)
+  if (!process.argv.includes('--mobile')) for (const model of ['A500','A1200']) await run(model)
+  await mobile()
 } finally {
   await browser.close()
   server.close()

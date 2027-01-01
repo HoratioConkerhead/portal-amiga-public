@@ -8,6 +8,10 @@ To retry or roll back the live disks, run **Test and publish the Amiga player** 
 
 ## Checks
 
+The separate [mobile test page](https://horatioconkerhead.github.io/portal-amiga-public/play/mobile.html) defaults to A1200. Use the model switch to restart on Disk 1 or append `?model=A500`. Tap Enter once the title appears. The touch controls send keyboard and relative mouse events. The game handles cube actions internally, so the two mouse buttons keep their colour labels. The live display uses the player’s lightweight shader and adjustable screen filters.
+
+After a build, `node smoke.js --mobile` runs the mobile checks alone. They exercise the portrait prompt, both boots through Chamber 00, simultaneous stick input, stopping aim, disk selection, pause, display controls and a confirmed model switch. These tests simulate touch in desktop Chrome. Check performance and input feel on a phone separately.
+
 The job verifies ZIP hashes, ADF names, sizes and boot checksums and builds a static site in a fresh runner. Chrome boots A500 with keyboard input and A1200 with touch input. It checks for the turquoise Enter prompt and the turquoise chamber heading in the display, switches to disks 2, 3 and 1 in DF0 and exercises the CRT and sound buttons. Inspect the browser-checks artifact for screenshots. This is a smoke test. It does not play through the escape routes or verify later loads at their in-game prompts.
 
 To reproduce from the project root, use Node 22, Chrome and 7z on Linux or Windows bsdtar on Windows. Put the two ZIPs and checksum file in a separate folder.

@@ -50,10 +50,10 @@ if (process.platform === 'win32') {
 } else {
   execFileSync('7z', ['x', '-y', '-o' + player, core, ...files])
 }
-for (const file of ['monitor.webp','player.js','touch.js','style.css','crt.glsl']) {
+for (const file of ['monitor.webp','player.js','touch.js','style.css','crt.glsl','amiga.js','mobile.css','mobile.js','sticks.js']) {
   cpSync('play/' + file, player + '/' + file)
 }
-for (const file of ['index.html','play/index.html']) {
+for (const file of ['index.html','play/index.html','play/mobile.html']) {
   const html = readFileSync(file, 'utf8').replaceAll('v0.5', tag)
   writeFileSync(join(site,file), html)
 }
