@@ -26,16 +26,18 @@ async function waitForScreen(page, model, stage) {
     await page.waitForTimeout(1000)
     const {width,height,data} = PNG.sync.read(await page.locator('canvas').screenshot())
     let count = 0, total = 0
+    // The splash also has a white highlight. Wait specifically for the cyan
+    // Enter key at bottom left, then for the centred Chamber 00 label.
     const title = stage === 'title'
-    for (let y=Math.floor(height*.075); y<height*(title ? .44 : .17); y++) {
-      for (let x=Math.floor(width*.35); x<width*.65; x++) {
+    const [left,top,right,bottom] = title ? [.06,.82,.165,.91] : [.35,.075,.65,.17]
+    for (let y=Math.floor(height*top); y<height*bottom; y++) {
+      for (let x=Math.floor(width*left); x<width*right; x++) {
         const i = 4*(y*width+x)
-        const r = data[i], g = data[i+1], b = data[i+2]
         total++
-        if (title ? Math.min(r,g,b)>205 : g>145 && b>155 && r<130) count++
+        if (data[i]<145 && data[i+1]>150 && data[i+2]>150) count++
       }
     }
-    if (count/total > (title ? .15 : .03)) {
+    if (count/total > (title ? .075 : .03)) {
       console.log(model,stage,count/total)
       await page.screenshot({path:`dist/checks/${model}-${stage}.png`})
       return
