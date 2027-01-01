@@ -18,6 +18,12 @@ async function checkPicture(page,expected){
   },expected,{timeout:6500})
 }
 
+async function checkNativeCore(page) {
+  assert.equal(await page.getAttribute('#frame canvas','data-engine'),'native')
+  assert.deepEqual(await page.evaluate(()=>performance.getEntriesByType('resource')
+    .filter(x=>x.name.endsWith('.wasm')).map(x=>x.name.split('/').pop())),['puae-native.wasm'])
+}
+
 async function desktop(model) {
   const wide=model==='A1200'
   const page=await browser.newPage({viewport:wide?{width:3440,height:1440}:{width:1280,height:900}})
@@ -76,15 +82,12 @@ async function desktop(model) {
     await page.click('#resume')
     await page.click('#boot')
     await page.waitForSelector('#welcome',{state:'hidden',timeout:120000})
-    const engine=await page.getAttribute('canvas','data-engine')
-    assert.equal(engine,'native')
-    assert.deepEqual(await page.evaluate(()=>performance.getEntriesByType('resource')
-      .filter(x=>x.name.endsWith('.wasm')).map(x=>x.name.split('/').pop())),['puae-native.wasm'])
+    await checkNativeCore(page)
     await waitForScreen(page,model,'title')
     await page.keyboard.press('Enter',{delay:150})
     await waitForScreen(page,model,'chamber')
     await page.waitForSelector('#fps:visible')
-    console.log(model,engine,await page.textContent('#fps'))
+    console.log(model,'native',await page.textContent('#fps'))
     await checkPicture(page,[.12,0,.24,0])
     await page.waitForSelector('#game.quiet',{state:'attached',timeout:5000})
     await page.mouse.click(glass.x+glass.width/2,glass.y+glass.height/2)
@@ -259,6 +262,9 @@ async function mobile() {
   page.on('console',m=>{if(m.type()==='error')console.error(m.text().slice(0,200))})
   const snap=name=>page.screenshot({path:'dist/checks/mobile-'+name+'.png'})
   try {
+    // Some phones support native Wasm exceptions without the newer JS tag
+    // API. Exercise both real disk sets with that API unavailable.
+    await page.addInitScript(()=>Object.defineProperty(WebAssembly,'JSTag',{value:undefined}))
     await page.goto('http://127.0.0.1:'+server.address().port+'/play/mobile.html')
     assert(await page.isVisible('#rotate'))
     await page.setViewportSize({width:844,height:390})
@@ -270,7 +276,9 @@ async function mobile() {
     for (const model of ['A1200','A500']) {
       assert.equal(await page.textContent('#quick-switch .running'),'Running '+model)
       await page.waitForSelector('#welcome',{state:'hidden',timeout:120000})
-      assert.equal(await page.getAttribute('#frame canvas','data-engine'),'native')
+      assert.equal(await page.evaluate(()=>typeof WebAssembly.JSTag),'undefined')
+      await checkNativeCore(page)
+      console.log(model,'loaded native PUAE without JSTag')
       await waitForScreen(page,'mobile-'+model,'title')
       await page.tap('#enter')
       await waitForScreen(page,'mobile-'+model,'chamber')

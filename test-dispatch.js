@@ -42,8 +42,8 @@ async function testNative(page,compiler){
       const expected=args.reduce((n,a)=>n*10+a,7)
       fixture.mode.value=0
       fixture.value.value=0
-      if(core[name](0,...args)!==(i<7?expected:undefined)||fixture.value.value!==expected)
-        throw Error(name+' argument or return mismatch')
+      if(core[name](0,...args)!==(i<7?expected:undefined)||fixture.value.value!==expected||core.Di()!==stack)
+        throw Error(name+' argument, return or stack mismatch')
       fixture.mode.value=1
       if(core[name](0,...args)!==(i<7?0:undefined)||core.Di()!==stack)
         throw Error(name+' longjmp handling failed')
@@ -56,10 +56,11 @@ async function testNative(page,compiler){
   console.log('Passed all 14 native PUAE signatures, longjmps and rethrows')
 }
 
-// Emulate a failed download and a browser without Wasm exception support.
+// Exercise download failure with and without the old helper, then a
+// browser that rejects the exception probe before requesting any core.
 // Start the real loader, but stop before the AROS boot.
 async function testFallback(browser,base,helper){
-  for(const missing of ['download','support']){
+  for(const missing of ['download','download-and-jstag','support']){
     const page=await browser.newPage()
     const files=[]
     try{
@@ -70,8 +71,8 @@ async function testFallback(browser,base,helper){
       })
       await page.goto(base)
       const engine=await page.evaluate(async missing=>{
-        if(missing==='support'){
-          WebAssembly.validate=()=>false
+        if(missing==='support')WebAssembly.validate=()=>false
+        if(missing!=='download'){
           Object.defineProperty(WebAssembly,'JSTag',{value:undefined})
         }
         const {runtime}=await import('./runtime.js?v=2')
@@ -81,7 +82,7 @@ async function testFallback(browser,base,helper){
       },missing)
       const accelerated=missing==='download'&&helper
       assert.equal(engine,accelerated?'accelerated':'standard')
-      assert.equal(files.includes('puae-native.wasm'),missing==='download')
+      assert.equal(files.includes('puae-native.wasm'),missing!=='support')
       assert.equal(files.includes('dispatch.wasm'),accelerated)
       assert(files.includes('puae_libretro.wasm'))
     }finally{await page.close()}

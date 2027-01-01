@@ -44,7 +44,9 @@ Serve `dist/site` over HTTP for manual play. A fresh build directory keeps previ
 
 The build keeps the original `puae_libretro.wasm` and generates `puae-native.wasm` from the same pinned download. [patch-core.js](patch-core.js) runs Binaryen on the build machine. It links all 14 Emscripten `invoke_*` callbacks and the longjmp throw into PUAE. A private Wasm tag identifies longjmps. Each callback restores the saved stack on a jump or host exception. Only a longjmp sets Emscripten’s thrown flag. The code checks the input hash, bindings and resulting WebAssembly interface. [The browser tests](test-dispatch.js) exercise argument order, return values, both exception paths and fallback behaviour.
 
-The player checks Wasm exception support before downloading a core. A normal boot fetches a single core. If the native build cannot load, the player retries with the original one before starting the Amiga.
+The player uses a 36-byte `WebAssembly.validate` probe to check Wasm exception support before downloading a core. A normal boot fetches a single core. If the native build cannot load, the player retries with the original one before starting the Amiga.
+
+The mobile Chrome tests hide `WebAssembly.JSTag` before the first script runs. Both machines must still download only the native core and reach Chamber 00. Separate loader tests reject the probe and simulate a failed native download with and without the helper available.
 
 | Phone test | What runs |
 | --- | --- |
