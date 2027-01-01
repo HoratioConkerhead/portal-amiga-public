@@ -8,17 +8,23 @@ To retry or roll back the live disks, run **Test and publish the Amiga player** 
 
 ## Checks
 
-The separate [mobile test page](https://horatioconkerhead.github.io/portal-amiga-public/play/mobile.html) defaults to A1200. Use the model switch to restart on Disk 1 or append `?model=A500`. Tap Enter once the title appears. The live display uses the player’s lightweight shader and adjustable screen filters. For iPhone use Safari’s Add to Home Screen and open the new icon.
+The [web player](https://horatioconkerhead.github.io/portal-amiga-public/play/) and the existing [Home Screen URL](https://horatioconkerhead.github.io/portal-amiga-public/play/mobile.html) use the same HTML, scripts, controller support and settings. Touch devices show a walk stick and trackpad in landscape. PCs show the decorated room and hide the buttons when idle or when the mouse is captured. Move the pointer to reveal them. Override automatic detection with `?controls=touch` or `?controls=desktop`.
 
-Esc opens the browser options. Walk adjusts the threshold for WASD movement and Aim adjusts relative mouse speed. Reset sticks restores 50% Walk and 40% Aim. Save and resume applies the controls and FPS setting. Tap outside to cancel. The optional FPS indicator measures PUAE frames per second against the PAL target of 50. The game can redraw more slowly even at full emulation speed.
+The landing page and both player URLs use the **Amiga Portal** install name. Keep the manifest start URL at `./mobile.html` for existing installations. The browser tests check the names and decode the 32 and 48 px favicons, 180 px Apple touch icon and both 192 and 512 px app icons. To verify the Home Screen label and icon on a device, use Safari’s Share menu and choose Add to Home Screen.
+
+The desktop URL defaults to A500. Touch and the Home Screen URL default to A1200. Use `?model=A500` or `?model=A1200` to choose explicitly. The model switch asks before restarting on Disk 1. Tap Enter once the title appears.
+
+Esc on the touch layout or Options on desktop opens the browser options. Walk adjusts the stick threshold for WASD movement. Trackpad is the default touch aiming mode. At 100%, each CSS pixel of travel requests one relative mouse count. Very fast swipes are limited to reduce wraparound of the Amiga’s signed 8-bit deltas. Lifting stops input immediately. Choose Stick for continuous movement while deflected. Reset sliders affects the two visible sliders only. Defaults are 50% Walk, 100% Trackpad and 40% Stick. Save and resume applies the settings. Tap outside to cancel.
+
+The optional FPS indicator measures PUAE frames per second against the PAL target of 50. The game can redraw more slowly even at full emulation speed. Use F3 in the A1200’s 3D chambers for the in-game reading.
 
 Pair a standard controller and press a button. Use the left stick or D-pad to move and the right stick to aim. On a DualShock 4, cross jumps, circle crouches, square uses, triangle sends Enter, L1 sends game Esc and Options pauses or resumes. L2 fires blue or nudges, R2 fires orange or drops.
 
 For v0.5, `play/status.js` reads the active Disk 1 module signature and its big-endian equipment flags from PUAE Chip RAM. It never writes to that memory. Locks are visual so prompts can still accept clicks. For another release, verify both builds’ addresses, signatures, pickup states and cube handling before enabling this feature. Unknown builds retain ordinary mouse controls.
 
-After a build, `node smoke.js --mobile` runs the mobile checks alone. They exercise the portrait prompt, both boots through Chamber 00, simultaneous stick input, stopping aim, disk selection, pause, display controls and a confirmed model switch. These tests simulate touch in desktop Chrome. Check performance and input feel on a phone separately.
+After a build, `node smoke.js --mobile` runs touch checks and `node smoke.js --desktop` exercises desktop fullscreen, pointer lock and settings. Both include the WebAssembly callback tests, menu checks and simulated controller checks. The complete suite boots both models in both layouts through Chamber 00. It checks simultaneous walking and aiming, switching between trackpad and stick, stopping aim, disk selection, pause, shader uniforms and a confirmed model switch. These tests simulate touch in desktop Chrome. Check performance and input feel on a phone separately.
 
-The job verifies ZIP hashes, ADF names, sizes and boot checksums and builds a static site in a fresh runner. Chrome boots A500 with keyboard input and A1200 with touch input. It checks for the turquoise Enter prompt and the turquoise chamber heading in the display, switches to disks 2, 3 and 1 in DF0 and exercises the CRT and sound buttons. Inspect the browser-checks artifact for screenshots. This is a smoke test. It does not play through the escape routes or verify later loads at their in-game prompts.
+The job verifies ZIP hashes, ADF names, sizes and boot checksums and builds a static site in a fresh runner. It checks for the turquoise Enter prompt and chamber heading in the display, switches to disks 2, 3 and 1 in DF0 and exercises the CRT and sound buttons. Inspect the browser-checks artifact for screenshots. This is a smoke test. It does not play through the escape routes or verify later loads at their in-game prompts.
 
 To reproduce from the project root, use Node 22, Chrome and 7z on Linux or Windows bsdtar on Windows. Put the two ZIPs and checksum file in a separate folder.
 
@@ -29,6 +35,16 @@ npm test
 ```
 
 Serve `dist/site` over HTTP for manual play. A fresh build directory keeps previous versions out of the deployment. Only the static player and the six released floppy images are needed. The private game build, ROM files and media projects stay outside this workflow.
+
+## Performance checks
+
+The pinned PUAE WebAssembly binary is unchanged. The build compiles `play/dispatch.wat` with WABT. When a browser supports `WebAssembly.JSTag` and the helper loads successfully, two frequently used Emscripten callbacks (`invoke_ii` and `invoke_vi`) use the core’s WebAssembly function table directly. A second instance of the helper resolves the circular dependency. It preserves the saved stack and the numeric longjmp signal. The short import names are specific to this build. Verify the bindings and the exception tests before changing the archive. Browsers without support keep the vendor callbacks. Append `&engine=standard` to a model URL to compare or troubleshoot.
+
+The build adapts two lines of the generated JavaScript loader to route the RWebAudio buffers through a player-specific GainNode. Sound changes this gain without suspending the audio clock. The desktop smoke test checks the actual destination of the audio buffers when muting and unmuting.
+
+To reproduce the comparison, run `node benchmark.js A1200` or `node benchmark.js A500` after building. Each starts four fresh sessions in desktop Chrome in standard, accelerated, accelerated, standard order. The benchmark uses 3440 × 1440 fullscreen, the default CRT, and the same mouse deltas per PAL frame in Chamber 00. Each run warms up for 240 frames and measures 720 frames. Compare main-thread CPU milliseconds per emulated frame as well as FPS. Small variations around 50 FPS are normal. The benchmark is optional and does not gate releases.
+
+PUAE’s automatic low-resolution mode avoids uploading duplicate pixel pairs in the 320-pixel game area. It can still change modes. The shader applies curvature, scanlines, mask, colour and white point in one pass. A small generated wood texture replaces live SVG noise. Switch off Bezel in Display to keep CRT shading with less browser compositing, or use CRT to disable both. These settings leave PAL timing and normal disk speed in effect after startup.
 
 ## Components
 

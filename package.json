@@ -9,6 +9,7 @@
   "devDependencies": {
     "fflate": "0.8.2",
     "playwright-core": "1.66.1",
-    "pngjs": "7.0.0"
+    "pngjs": "7.0.0",
+    "wabt": "1.0.39"
   }
 }

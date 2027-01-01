@@ -1,5 +1,6 @@
 // PUAE consumes physical keyboard codes and relative mouse motion on the canvas.
-export function sticks(canvas, ready, unlock, sensitivity, walkSensitivity) {
+export function sticks(canvas, ready, unlock, sensitivity, walkSensitivity,
+                       trackpadSensitivity=()=>0, clock=()=>performance.now()) {
   const active = new Map()
   const down = new Set()
   const pending = new Map()
@@ -30,6 +31,31 @@ export function sticks(canvas, ready, unlock, sensitivity, walkSensitivity) {
     pending.set(code,setTimeout(()=>{pending.delete(code);send(code,false)},Math.max(0,delay)))
   }
   function pulse(code) {hold(code);lift(code,120)}
+  function move(x,y) {
+    if (x||y) canvas.dispatchEvent(new MouseEvent('mousemove',{
+      movementX:x,movementY:y,bubbles:true,cancelable:true
+    }))
+  }
+  // The game samples signed 8-bit mouse deltas. A large flick can wrap
+  // backwards, even when split across several events or a quick re-touch.
+  // Bound travel since any sample in the last 350 ms, including a busy
+  // A500 frame. Drop excess immediately so lifting never leaves a queue.
+  const recent=[]
+  const limit=(delta,prior=0)=>Math.max(-120-prior,Math.min(120-prior,delta))
+  function swipe(dx,dy) {
+    if (!dx&&!dy) return
+    const time=clock()
+    while (recent.length&&recent[0].time<=time-350) recent.shift()
+    let x=limit(dx),y=limit(dy),sx=0,sy=0
+    for (let i=recent.length-1;i>=0;i--) {
+      sx+=recent[i].x
+      sy+=recent[i].y
+      x=limit(x,sx)
+      y=limit(y,sy)
+    }
+    if (x||y) recent.push({time,x,y})
+    move(x,y)
+  }
   function aim(now) {
     const dt=Math.max(0,Math.min(50,now-last))/1000
     last=now
@@ -38,9 +64,7 @@ export function sticks(canvas, ready, unlock, sensitivity, walkSensitivity) {
     const x=Math.trunc(dx), y=Math.trunc(dy)
     dx-=x
     dy-=y
-    if (x||y) canvas.dispatchEvent(new MouseEvent('mousemove',{
-      movementX:x,movementY:y,bubbles:true,cancelable:true
-    }))
+    move(x,y)
     frame=requestAnimationFrame(aim)
   }
   function steer(el,x,y) {
@@ -65,7 +89,19 @@ export function sticks(canvas, ready, unlock, sensitivity, walkSensitivity) {
   function drag(e) {
     const input=active.get(e.pointerId)
     if (!input?.cap) return
-    const {el,cap}=input
+    const {el,cap,pad}=input
+    if (pad) {
+      // Quantise total travel from each touchdown so slow drags retain
+      // subpixel movement without accumulating rounding errors.
+      const x=Math.round((e.clientX-pad.startX)*pad.gain)
+      const y=Math.round((e.clientY-pad.startY)*pad.gain)
+      swipe(x-pad.x,y-pad.y)
+      pad.x=x
+      pad.y=y
+      el.style.setProperty('--finger-x',e.clientX-pad.rect.left+'px')
+      el.style.setProperty('--finger-y',e.clientY-pad.rect.top+'px')
+      return
+    }
     const r=el.getBoundingClientRect(), radius=r.width*.215
     const x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2
     const scale=Math.max(radius,Math.hypot(x,y))
@@ -76,9 +112,12 @@ export function sticks(canvas, ready, unlock, sensitivity, walkSensitivity) {
     const input=active.get(id)
     if (!input) return
     active.delete(id)
-    const {el,cap,code,start}=input
+    const {el,cap,code,start,pad}=input
     el.classList.remove('active')
-    if (cap) {cap.style.transform='';steer(el,0,0)}
+    if (pad) {
+      el.style.removeProperty('--finger-x')
+      el.style.removeProperty('--finger-y')
+    } else if (cap) {cap.style.transform='';steer(el,0,0)}
     else lift(code,100-performance.now()+start)
   }
   function reset() {
@@ -89,6 +128,9 @@ export function sticks(canvas, ready, unlock, sensitivity, walkSensitivity) {
     for (const code of down) send(code,false)
   }
   for (const el of document.querySelectorAll('.stick,[data-code],[data-mouse]')) {
+    // Pointer handlers own these touches. Otherwise Chrome's fling gesture
+    // can swallow the next tap on a normal button such as Options.
+    el.addEventListener('touchstart',e=>e.preventDefault(),{passive:false})
     el.onpointerdown=e=>{
       e.preventDefault()
       if (!ready()||[...active.values()].some(input=>input.el===el)) return
@@ -96,13 +138,23 @@ export function sticks(canvas, ready, unlock, sensitivity, walkSensitivity) {
       el.setPointerCapture(e.pointerId)
       const cap=el.querySelector('.cap')
       const code=el.dataset.code || 'mouse'+el.dataset.mouse
-      active.set(e.pointerId,{el,cap,code,start:performance.now()})
+      const input={el,cap,code,start:performance.now()}
+      const gain=el.id==='look'&&trackpadSensitivity()
+      if (gain>0) {
+        steer(el,0,0)
+        input.pad={gain,startX:e.clientX,startY:e.clientY,x:0,y:0,rect:el.getBoundingClientRect()}
+      }
+      active.set(e.pointerId,input)
       el.classList.add('active')
       if (cap) drag(e)
       else hold(code)
     }
     el.onpointermove=drag
-    el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>release(e.pointerId)
+    el.onpointerup=e=>{
+      if (active.get(e.pointerId)?.pad) drag(e)
+      release(e.pointerId)
+    }
+    el.onpointercancel=el.onlostpointercapture=e=>release(e.pointerId)
   }
   window.addEventListener('blur',reset)
   document.addEventListener('visibilitychange',reset)

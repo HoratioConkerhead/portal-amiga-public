@@ -28,7 +28,7 @@ export async function testInput(browser,base){
         buttons:Array.from({length:17},()=>({pressed:false,value:0}))}
       Object.defineProperty(navigator,'getGamepads',{value:()=>[window.pad]})
     })
-    await p.route('**/amiga.js',r=>r.fulfill({contentType:'text/javascript',
+    await p.route('**/amiga.js*',r=>r.fulfill({contentType:'text/javascript',
       body:'export function bootAmiga({onBoot,ready}){ onBoot(window.mockCore); ready() }'}))
     await p.goto(base+'play/mobile.html')
     await p.tap('#escape')
@@ -36,10 +36,21 @@ export async function testInput(browser,base){
     await p.tap('#resume')
     await p.tap('#boot')
     await p.waitForSelector('#welcome',{state:'hidden'})
+    // A quick flick must not consume the next native button tap.
+    const session=await p.context().newCDPSession(p)
+    const touch=(type,...touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints})
+    const padRect=await p.locator('#look').boundingBox()
+    const finger={id:1,x:padRect.x+25,y:padRect.y+40}
+    await touch('touchStart',finger)
+    await touch('touchMove',{...finger,x:finger.x+35})
+    await touch('touchEnd')
+    await p.tap('#escape')
+    await p.waitForSelector('#pause[open]')
+    await p.tap('#resume')
     await p.evaluate(()=>{
       window.events=[]
       for(const name of ['keydown','keyup','mousemove','mousedown','mouseup']){
-        document.querySelector('canvas').addEventListener(name,e=>{
+        document.querySelector('#frame canvas').addEventListener(name,e=>{
           events.push(name+':'+(name==='mousemove'?e.movementX:e.code??e.button))
         })
       }
@@ -81,7 +92,7 @@ export async function testInput(browser,base){
     await p.waitForSelector('#primary:not(.locked) + #secondary.locked')
     await p.evaluate(()=>setWord(0x4115e,1))
     await p.waitForSelector('#primary:not(.locked) + #secondary:not(.locked)')
-    await p.waitForFunction(()=>document.querySelector('#feedback').textContent.includes('Try turning CRT off'),null,{timeout:10000})
+    await p.waitForFunction(()=>document.querySelector('#feedback').textContent.includes('Try turning Bezel off in Display'),null,{timeout:10000})
     assert(await p.isVisible('#fps.slow'))
     assert.deepEqual(errors,[])
     console.log('Passed simulated controller, disconnect, inventory and sustained 30 FPS checks')

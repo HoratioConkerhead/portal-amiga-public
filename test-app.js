@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict'
+
+// Check both install sources and the original launch URL. Decode each image
+// as the browser does so a missing or mis-sized icon fails before publishing.
+export async function testApp(browser,base){
+  const page=await browser.newPage()
+  try{
+    for(const path of ['', 'play/', 'play/mobile.html']){
+      await page.goto(base+path)
+      const app=await page.evaluate(async()=>{
+        const manifestURL=document.querySelector('link[rel="manifest"]').href
+        const manifest=await (await fetch(manifestURL)).json()
+        const sizes=async icons=>Promise.all(icons.map(async icon=>{
+          const img=new Image()
+          img.src=icon.href||new URL(icon.src,manifestURL).href
+          await img.decode()
+          if(img.naturalWidth+'x'+img.naturalHeight!==String(icon.sizes))throw Error(img.src)
+          return img.naturalWidth
+        }))
+        return {
+          names:[document.title,document.querySelector('meta[name="application-name"]').content,
+            document.querySelector('meta[name="apple-mobile-web-app-title"]').content,
+            manifest.name,manifest.short_name],
+          start:new URL(manifest.start_url,manifestURL).href,
+          scope:new URL(manifest.scope,manifestURL).href,display:manifest.display,
+          apple:await sizes([...document.querySelectorAll('link[rel="apple-touch-icon"]')]),
+          tabs:await sizes([...document.querySelectorAll('link[rel="icon"]')]),
+          icons:await sizes(manifest.icons)
+        }
+      })
+      assert.deepEqual(app,{names:Array(5).fill('Amiga Portal'),start:base+'play/mobile.html',
+        scope:base,display:'standalone',apple:[180],tabs:[32,48],icons:[192,512]})
+    }
+    console.log('Passed Amiga Portal install names, launch URL and five icon sizes')
+  }finally{await page.close()}
+}

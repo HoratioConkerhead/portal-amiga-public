@@ -16,9 +16,15 @@ Each ZIP contains three ADF disk images. Both films show emulated hardware and i
 
 The browser runs the same three ADFs per model. PUAE uses free AROS firmware with 2 MB Chip and 8 MB Fast RAM in both web profiles. The stock specifications above describe the downloadable builds. No commercial ROM is included.
 
-Choose Start Amiga, wait for the title, then press Enter. Click the picture to capture the mouse. Esc releases it. Select a disk in the DF0: bar only at a prompt. Toggle CRT to fill more of the display. Changing machines or closing the tab loses session slots, so write down a checkpoint code.
+Choose **Start Amiga**, wait for the title, then press **Enter**. Click the picture to capture the mouse. Esc releases it. Move the pointer to reveal the buttons. Select a disk only when the game asks. Switching machines restarts on Disk 1, so write down a checkpoint code first.
 
-On touchscreens, steer with the left stick and drag on the picture to aim. The two coloured buttons fire portals. Keys opens a small keypad for loading codes. Landscape works best. Mobile controls are experimental.
+On iPhone, [open the player in Safari](https://horatioconkerhead.github.io/portal-amiga-public/play/mobile.html) and choose **Share → Add to Home Screen**. Keep **Open as Web App** on if shown. Tap **Amiga Portal** to play without browser tabs.
+
+On a phone, turn to landscape. Move with the left stick and swipe the right trackpad to aim. Lift your thumb to hold the aim, then swipe again or tap a button above the pad. Blue and Orange fire portals. When carrying something, the buttons change to Nudge and Drop.
+
+Tap **Esc → Aim with** to choose **Trackpad** or **Stick**. Each remembers its own sensitivity when you tap **Save and resume**. Esc also has a keypad for loading codes. A paired DualShock 4 or other standard controller always uses its right stick to aim.
+
+**Options → FPS** shows the emulator’s PAL frame rate. The game can draw fewer frames even at full emulation speed. On the A1200, F3 shows the game’s own frame rate in 3D chambers. If the emulator struggles, open Display and turn off **Bezel** to keep the CRT effect. The main **CRT** button switches off both for a full-height 4:3 picture.
 
 [How the site is tested and deployed](PUBLISHING.md) · [Emulator source and credits](PUBLISHING.md#components)
 

@@ -1,11 +1,14 @@
 {
-  "name": "Portal on the Amiga",
-  "short_name": "Amiga",
+  "name": "Amiga Portal",
+  "short_name": "Amiga Portal",
   "start_url": "./mobile.html",
-  "scope": "./",
+  "scope": "../",
   "display": "standalone",
   "orientation": "landscape",
   "theme_color": "#020e19",
   "background_color": "#020e19",
-  "icons": [{"src":"amiga.png","sizes":"512x512","type":"image/png"}]
+  "icons": [
+    {"src":"icons/amiga-portal-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"icons/amiga-portal-512.png","sizes":"512x512","type":"image/png"}
+  ]
 }

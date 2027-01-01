@@ -1,118 +1,138 @@
 import assert from 'node:assert/strict'
-import { readFileSync, mkdirSync } from 'node:fs'
-import { createServer } from 'node:http'
-import { chromium } from 'playwright-core'
-import { PNG } from 'pngjs'
 import { testInput } from './test-input.js'
+import { testDispatch } from './test-dispatch.js'
+import { testTrackpad } from './test-trackpad.js'
+import { testApp } from './test-app.js'
+import { browser, server, waitForScreen } from './browser-test.js'
 
-const types = { html:'text/html', css:'text/css', js:'text/javascript', wasm:'application/wasm',
-  jpg:'image/jpeg', webp:'image/webp', png:'image/png',webmanifest:'application/manifest+json' }
-const server = createServer((req,res) => {
-  const path = new URL(req.url,'http://localhost').pathname.replace(/\/$/,'/index.html')
-  try {
-    if (!/^\/[a-zA-Z0-9_./-]+$/.test(path) || path.includes('..')) throw Error()
-    const data = readFileSync('dist/site' + path)
-    res.setHeader('Content-Type',types[path.split('.').pop()] || 'application/octet-stream')
-    res.end(data)
-  } catch { res.writeHead(404).end() }
-})
-await new Promise(resolve => server.listen(0,'127.0.0.1',resolve))
-mkdirSync('dist/checks',{ recursive:true })
-const browser = await chromium.launch({channel:'chrome', args:['--enable-unsafe-swiftshader']})
-
-// Inspect the actual CRT image. A running frame counter alone also passes on the AROS boot screen.
-async function waitForScreen(page, model, stage) {
-  const deadline = Date.now()+120000
-  while (Date.now() < deadline) {
-    await page.waitForTimeout(1000)
-    const {width,height,data} = PNG.sync.read(await page.locator('canvas').screenshot())
-    let count = 0, total = 0
-    // The splash also has a white highlight. Wait specifically for the cyan
-    // Enter key at bottom left, then for the centred Chamber 00 label.
-    const title = stage === 'title'
-    const [left,top,right,bottom] = title ? [.06,.82,.165,.91] : [.35,.075,.65,.17]
-    for (let y=Math.floor(height*top); y<height*bottom; y++) {
-      for (let x=Math.floor(width*left); x<width*right; x++) {
-        const i = 4*(y*width+x)
-        total++
-        if (data[i]<145 && data[i+1]>150 && data[i+2]>150) count++
-      }
-    }
-    if (count/total > (title ? .075 : .03)) {
-      console.log(model,stage,count/total)
-      await page.screenshot({path:`dist/checks/${model}-${stage}.png`})
-      return
-    }
-  }
-  throw Error(model+' failed to reach '+stage)
+// Inspect the active WebGL program. A slider changing its label alone
+// does not establish that the CRT used the new settings.
+async function checkPicture(page,expected){
+  await page.waitForFunction(values=>{
+    const gl=document.querySelector('#frame canvas').getContext('webgl2')
+    const program=gl.getParameter(gl.CURRENT_PROGRAM)
+    const uniform=program&&gl.getUniformLocation(program,'Picture')
+    if(!uniform)return false
+    const picture=gl.getUniform(program,uniform)
+    return values.every((v,i)=>Math.abs(v-picture[i])<.0001)
+  },expected,{timeout:6500})
 }
 
-async function run(model) {
-  const phone = model === 'A1200'
-  const page = await browser.newPage({viewport:phone ? {width:390,height:844} : {width:1280,height:900},
-    isMobile:phone,hasTouch:phone})
-  const errors = []
-  page.on('pageerror',e => {console.error(e); errors.push(e.message)})
-  page.on('console',m => {if (m.type()==='error') console.log(model,m.text())})
-  try {
+async function desktop(model) {
+  const wide=model==='A1200'
+  const page=await browser.newPage({viewport:wide?{width:3440,height:1440}:{width:1280,height:900}})
+  const errors=[]
+  page.on('pageerror',e=>{console.error(e.message);errors.push(e.message)})
+  page.on('console',m=>{if(m.type()==='error')console.error(m.text().slice(0,200))})
+  const snap=name=>page.screenshot({path:'dist/checks/'+model+'-'+name+'.png'})
+  const click=async selector=>{
+    // Reveal the desktop buttons when playing with the mouse released.
+    await page.mouse.move(15,15)
+    await page.mouse.move(28,28)
+    await page.click(selector,{timeout:5000})
+  }
+  const box=async()=>{
+    const r=await page.locator('canvas').boundingBox()
+    const viewport=page.viewportSize()
+    assert(Math.abs(r.width/r.height-4/3)<.003)
+    assert(Math.abs(r.x*2+r.width-viewport.width)<1)
+    assert(Math.abs(r.y*2+r.height-viewport.height)<1)
+    return r
+  }
+  try{
+    await page.addInitScript(()=>{
+      const connect=AudioBufferSourceNode.prototype.connect
+      AudioBufferSourceNode.prototype.connect=function(...args){
+        window.testOutput=args[0]
+        return connect.apply(this,args)
+      }
+    })
     await page.goto('http://127.0.0.1:'+server.address().port+'/')
-    await page.locator('a[href="play/?model='+model+'"]').click()
-    assert.equal(await page.locator('nav [aria-current]').innerText(), model)
-    await page.screenshot({path:`dist/checks/${model}-ready.png`})
+    await page.click('a[href="play/?model='+model+'"]')
+    await page.waitForFunction(()=>document.querySelector('#quick-switch .running')?.textContent)
+    assert.equal(await page.textContent('#quick-switch .running'),'Running '+model)
+    assert(await page.isHidden('#walk'))
+    assert(await page.isHidden('#primary'))
+    await click('#expand')
+    await page.waitForFunction(()=>!!document.fullscreenElement)
+    const glass=await box()
+    assert(glass.height>page.viewportSize().height*.90)
+    await snap('fullscreen')
+    await click('#help')
+    assert(await page.isVisible('#guide'))
+    assert.equal(await page.isVisible('#guide .aga-only'),wide)
+    await page.click('#guide-back')
+    await click('#adjust')
+    await page.click('[data-profile="grille"]')
+    await page.fill('#white','7600')
+    await snap('display')
+    await page.click('#reset')
+    await click('#adjust')
+    await click('#escape')
+    assert(await page.isHidden('#aim-mode'))
+    assert(await page.isVisible('#sensitivity'))
+    await page.click('#fps-toggle')
+    await page.click('#resume')
     await page.click('#boot')
-    await page.waitForSelector('#welcome',{state:'hidden', timeout:120000})
+    await page.waitForSelector('#welcome',{state:'hidden',timeout:120000})
+    const engine=await page.getAttribute('canvas','data-engine')
+    assert.equal(engine,await page.evaluate(()=>WebAssembly.JSTag?'accelerated':'standard'))
     await waitForScreen(page,model,'title')
-    if (phone) {
-      await page.tap('[data-key="Enter"]')
-    } else await page.keyboard.press('Enter',{delay:150})
+    await page.keyboard.press('Enter',{delay:150})
     await waitForScreen(page,model,'chamber')
-    if (phone) {
-      const session = await page.context().newCDPSession(page)
-      const gesture = (type, ...touchPoints) => session.send('Input.dispatchTouchEvent',{type,touchPoints})
-      const stick = await page.locator('#move').boundingBox()
-      const screen = await page.locator('canvas').boundingBox()
-      const forward = {x:stick.x+stick.width/2,y:stick.y+12,id:1}
-      const aim = {x:screen.x+screen.width/2,y:screen.y+screen.height/2,id:2}
-      await page.evaluate(() => {
-        window.controls = []
-        const canvas = document.querySelector('canvas')
-        for (const name of ['keydown','keyup','mousemove','mousedown','mouseup']) {
-          canvas.addEventListener(name, e => {
-            if (name === 'mousemove' && e.movementX) window.controls.push('aim')
-            else window.controls.push(name + ':' + (e.code ?? e.button))
-          })
-        }
-      })
-      await gesture('touchStart',forward)
-      await gesture('touchStart',forward,aim)
-      await gesture('touchMove',forward,{...aim,x:aim.x+48})
-      await page.waitForTimeout(150)
-      await gesture('touchEnd')
-      for (const button of ['Blue','Orange','Jump','Use']) {
-        await page.getByRole('button',{name:button, exact:true}).tap()
-      }
-      await page.waitForTimeout(200)
-      const controls = await page.evaluate(() => window.controls)
-      for (const event of ['keydown:KeyW','keyup:KeyW','aim','mousedown:0','mouseup:0','mousedown:2','mouseup:2','keyup:Space','keyup:KeyE']) {
-        assert(controls.includes(event), 'Missing touch input '+event+' in '+controls)
-      }
-      await page.setViewportSize({width:844,height:390})
-      await page.locator('#player').evaluate(el=>el.scrollIntoView())
-      await page.screenshot({path:'dist/checks/landscape.png'})
-    }
-    for (const i of [2,3,1]) {
-      const button = page.getByRole('button',{name:'Disk '+i})
-      await button.click()
-      assert.equal(await button.getAttribute('aria-pressed'),'true')
-      await page.waitForTimeout(800)
-    }
-    await page.click('#crt')
+    await page.waitForSelector('#fps:visible')
+    console.log(model,engine,await page.textContent('#fps'))
+    await checkPicture(page,[.12,0,.24,0])
+    await page.waitForSelector('#game.quiet',{state:'attached',timeout:5000})
+    await page.mouse.click(glass.x+glass.width/2,glass.y+glass.height/2)
+    await page.waitForFunction(()=>document.pointerLockElement===document.querySelector('canvas'),null,{timeout:4000})
+    await page.keyboard.down('w')
+    await page.mouse.move(glass.x+glass.width*.57,glass.y+glass.height/2,{steps:8})
+    await page.keyboard.up('w')
+    await page.evaluate(()=>document.exitPointerLock())
+    await page.waitForFunction(()=>!document.pointerLockElement)
+    await click('#adjust')
+    await page.fill('#saturation','75')
+    await page.fill('#white','8100')
+    await page.fill('#mask','60')
+    await page.click('[data-profile="grille"]')
+    await page.click('[data-key="curve"]')
+    await checkPicture(page,[-.25,.5,-.6,1])
+    await snap('display')
+    await page.click('#reset')
+    await click('#adjust')
+    await click('#escape')
+    await snap('options')
     await page.click('#sound')
-    await page.click('#crt')
+    await page.click('#resume')
+    assert.equal(await page.evaluate(()=>window.testOutput.gain.value),0)
+    await click('#escape')
+    assert.equal(await page.getAttribute('#sound','aria-pressed'),'false')
+    await page.click('#sound')
+    await page.click('#resume')
+    assert.equal(await page.evaluate(()=>window.testOutput.gain.value),1)
+    for(const n of [2,3,1]){
+      const selector='[data-disk="'+n+'"]'
+      await click(selector)
+      assert.equal(await page.getAttribute(selector,'aria-pressed'),'true')
+      await page.waitForTimeout(600)
+    }
+    await click('#crt')
+    const flat=await box()
+    assert(Math.abs(flat.height-page.viewportSize().height)<1)
+    assert.equal(await page.locator('#game').evaluate(e=>getComputedStyle(e,'::before').content),'none')
+    await snap('flat')
+    await click('#crt')
+    await checkPicture(page,[.12,0,.24,0])
+    await click('#expand')
+    await page.waitForFunction(()=>!document.fullscreenElement)
+    await click('#quick-switch')
+    assert((await page.innerText('#restart-copy')).includes('restart'))
+    await page.click('#cancel-switch')
     assert.deepEqual(errors,[])
-    console.log(model,'passed disk changes and display controls')
-  } finally {
-    await page.screenshot({path:`dist/checks/${model}-last.png`})
+    console.log(model,'passed desktop fullscreen, pointer lock, options and disks')
+  }finally{
+    await snap('last')
     await page.close()
   }
 }
@@ -133,25 +153,36 @@ async function mobileOptions() {
   const url='http://127.0.0.1:'+server.address().port+'/play/mobile.html'
   const tap=selector=>page.tap(selector)
   const outside=()=>page.touchscreen.tap(35,34)
-  const slider=page.locator('#sensitivity')
+  const slider=page.locator('#trackpad-sensitivity')
+  const stick=page.locator('#sensitivity')
+  const choose=mode=>tap('[data-aim="'+mode+'"]')
   try{
     await page.goto(url)
+    assert(await page.isVisible('#look.trackpad'))
     await tap('#expand')
     assert(await page.isVisible('#install'))
+    await page.locator('#install img').evaluate(image=>image.decode())
     await page.screenshot({path:'dist/checks/mobile-install.png'})
     await outside()
     assert.equal(await page.locator('dialog[open]').count(),0)
     await tap('#escape')
+    assert.equal(await slider.inputValue(),'100')
     await slider.fill('55')
     await tap('#pause .switch-model')
     await outside()
     assert(!await page.isVisible('#restart'))
     assert(await page.isVisible('#pause'))
     assert.equal(await slider.inputValue(),'55')
+    await choose('stick')
+    assert.equal(await stick.inputValue(),'40')
+    await stick.fill('75')
     await outside()
     assert.equal(await page.locator('dialog[open]').count(),0)
+    assert(await page.isVisible('#look.trackpad'))
     await tap('#escape')
-    assert.equal(await slider.inputValue(),'40')
+    assert.equal(await slider.inputValue(),'100')
+    assert(await slider.isVisible())
+    assert.equal(await stick.inputValue(),'40')
     assert.equal(await page.inputValue('#walk-sensitivity'),'50')
     const rect=await slider.boundingBox()
     await page.mouse.move(rect.x+rect.width*.4,rect.y+rect.height/2)
@@ -160,11 +191,17 @@ async function mobileOptions() {
     await page.mouse.up()
     assert(await page.isVisible('#pause'))
     await slider.fill('65')
+    await choose('stick')
+    await stick.fill('85')
     await page.fill('#walk-sensitivity','75')
     await tap('#fps-toggle')
     await tap('#resume')
     await page.reload()
+    assert(await page.isVisible('#look:not(.trackpad)'))
     await tap('#escape')
+    assert.equal(await stick.inputValue(),'85')
+    assert(await stick.isVisible())
+    await choose('trackpad')
     assert.equal(await slider.inputValue(),'65')
     assert.equal(await page.inputValue('#walk-sensitivity'),'75')
     assert.equal(await page.getAttribute('#fps-toggle','aria-pressed'),'true')
@@ -174,16 +211,24 @@ async function mobileOptions() {
       assert(await page.locator('#pause').evaluate(el=>el.scrollHeight<=el.clientHeight+1),'Menu overflow '+height)
     }
     await tap('#aim-default')
-    assert.equal(await slider.inputValue(),'40')
+    assert.equal(await slider.inputValue(),'100')
+    assert.equal(await stick.inputValue(),'85')
     assert.equal(await page.inputValue('#walk-sensitivity'),'50')
     await tap('#resume')
     await page.setViewportSize({width:844,height:390})
+    await page.reload()
+    assert(await page.isVisible('#look.trackpad'))
     for(const [l,r] of [[47,47],[47,0],[0,47]]){
       await page.evaluate(([l,r])=>{
         const style=document.querySelector('#game').style
         style.setProperty('--safe-left',l+'px')
         style.setProperty('--safe-right',r+'px')
       },[l,r])
+      const pad=await page.locator('#look').boundingBox()
+      const mouse=await page.locator('#primary').boundingBox()
+      const disks=await page.locator('#disks').boundingBox()
+      assert(pad.width>=100&&pad.height>=100&&pad.x+pad.width<=844-r)
+      assert(pad.y>=mouse.y+mouse.height&&pad.y+pad.height<=disks.y)
       await tap('#adjust')
       const safe=await page.evaluate(([l,r])=>[...document.querySelectorAll('.tune,.tune button,.tune label,#display-label,#adjust')].every(el=>{
         const box=el.getBoundingClientRect()
@@ -197,7 +242,7 @@ async function mobileOptions() {
     await page.reload()
     assert(await page.isHidden('#expand'))
     assert.deepEqual(failures,[])
-    console.log('Mobile options, cancel, sensitivity and standalone checks passed')
+    console.log('Passed phone options, both aim modes, saved sensitivities, safe areas and standalone checks')
   }finally{await page.close()}
 }
 
@@ -237,11 +282,12 @@ async function mobile() {
       await page.evaluate(()=>{
         window.inputs=[]
         for(const type of ['keydown','keyup','mousemove','mousedown','mouseup'])
-          document.querySelector('canvas').addEventListener(type,e=>{
+          document.querySelector('#frame canvas').addEventListener(type,e=>{
             const value=type==='mousemove'?e.movementX:(e.code??e.button)
             window.inputs.push(type+':'+value)
           })
       })
+      assert(await page.isVisible('#look.trackpad'))
       await touch('touchStart',walk)
       await touch('touchStart',walk,look)
       await touch('touchMove',{...walk,y:walk.y-22},{...look,x:look.x+20})
@@ -253,13 +299,27 @@ async function mobile() {
       for(const id of ['primary','secondary','jump','duck','pick'])await page.tap('#'+id)
       await page.waitForTimeout(200)
       const inputs=await page.evaluate(()=>window.inputs)
-      assert(inputs.some(i=>i.startsWith('mousemove:')&&Number(i.split(':')[1])>0))
+      assert.deepEqual(inputs.filter(i=>i.startsWith('mousemove:')),['mousemove:20'])
       for(const event of ['keydown:KeyW','keyup:KeyW','keyup:ControlLeft','keyup:KeyE','keyup:Space','mousedown:0','mouseup:0','mousedown:2','mouseup:2'])assert(inputs.includes(event),event)
       await snap(model+'-moved')
+      await page.tap('#escape')
+      await page.tap('[data-aim="stick"]')
+      await page.tap('#resume')
+      assert(await page.isVisible('#look:not(.trackpad)'))
+      await page.evaluate(()=>window.inputs.length=0)
+      const stick=await centre('#look',3)
+      await touch('touchStart',{...stick,x:stick.x+24})
+      await page.waitForFunction(()=>window.inputs.filter(i=>i.startsWith('mousemove:')).length>=3)
+      await touch('touchEnd')
+      await snap(model+'-stick')
+      await page.tap('#escape')
+      await page.tap('[data-aim="trackpad"]')
+      await page.tap('#resume')
       const gear=await centre('#adjust',1)
       await page.touchscreen.tap(gear.x,gear.y)
       await page.tap('[data-key="curve"]')
       await page.locator('#white').fill('8000')
+      await checkPicture(page,[.12,.46875,.24,1])
       await snap(model+'-display')
       await page.tap('#reset')
       await page.touchscreen.tap(gear.x,gear.y)
@@ -276,8 +336,10 @@ async function mobile() {
       await page.tap('#quick-switch')
       await page.tap('#cancel-switch')
       await page.tap('#crt')
+      assert(await page.isHidden('#room'))
       await snap(model+'-flat')
       await page.tap('#crt')
+      await page.waitForSelector('#room:visible')
       if(model==='A1200'){
         await page.tap('#quick-switch')
         await Promise.all([page.waitForURL('**/mobile.html?model=A500*'),page.tap('#confirm-switch')])
@@ -292,11 +354,14 @@ async function mobile() {
   }
 }
 try {
+  await testApp(browser,'http://127.0.0.1:'+server.address().port+'/')
+  await testDispatch(browser,'http://127.0.0.1:'+server.address().port+'/play/')
+  await testTrackpad(browser,'http://127.0.0.1:'+server.address().port+'/')
   await mobileOptions()
   await testInput(browser,'http://127.0.0.1:'+server.address().port+'/')
   if(!process.argv.includes('--options')){
-    if (!process.argv.includes('--mobile')) for (const model of ['A500','A1200']) await run(model)
-    await mobile()
+    if (!process.argv.includes('--mobile')) for (const model of ['A500','A1200']) await desktop(model)
+    if (!process.argv.includes('--desktop')) await mobile()
   }
 } finally {
   await browser.close()

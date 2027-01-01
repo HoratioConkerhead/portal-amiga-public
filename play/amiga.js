@@ -1,16 +1,42 @@
+import {runtime} from './runtime.js?v=1'
+
 async function load(url) {
   const response = await fetch(url)
   if (!response.ok) throw Error(url + ' returned ' + response.status)
   return response
 }
 
-export async function bootAmiga({ model, version, canvas, fail, withCRT, progress, onBoot, ready }) {
-  const [runtime, shader, ...images] = await Promise.all([
-    window.EJS_Runtime({ canvas, parent:canvas.parentElement, noInitialRun:true, callbacks:{}, onAbort:fail }),
-    load('crt.glsl').then(r => r.text()),
+// PUAE binds the new program when enabling its shader. Cache its location
+// once, then change the uniforms only when a display control changes.
+function pictureControls(core, canvas) {
+  const gl = canvas.getContext('webgl2')
+  let program, controls
+  return ({fx,curve,saturation,white,mask,profile}) => {
+    if (!fx) {
+      if (program) core._shader_enable(0)
+      program = controls = null
+      return
+    }
+    if (!program || !gl.isProgram(program)) {
+      core._shader_enable(1)
+      program = gl.getParameter(gl.CURRENT_PROGRAM)
+      controls = program && gl.getUniformLocation(program,'Picture')
+    }
+    if (!controls) return
+    const previous = gl.getParameter(gl.CURRENT_PROGRAM)
+    if (previous !== program) gl.useProgram(program)
+    gl.uniform4f(controls,saturation/100-1,(white-6500)/3200,
+      (profile === 'grille' ? -mask : mask)/100,curve ? 0 : 1)
+    if (previous !== program) gl.useProgram(previous)
+  }
+}
+
+export async function bootAmiga({ model, version, canvas, fail, progress, onBoot, ready }) {
+  const [core, shader, ...images] = await Promise.all([
+    runtime({ canvas, parent:canvas.parentElement, noInitialRun:true, callbacks:{}, onAbort:fail }),
+    load('crt.glsl?v=2').then(r => r.text()),
     ...[1,2,3].map(n => load(`Portal-${model}-${version}-Disk-${n}.adf`).then(r => r.arrayBuffer()))
   ])
-  const core = runtime
   const fs = core.FS
   function write(path, data) {
     fs.mkdirTree(path.slice(0, path.lastIndexOf('/')))
@@ -21,6 +47,7 @@ export async function bootAmiga({ model, version, canvas, fail, withCRT, progres
   core.callbacks.setupCoreSettingFile = path => write(path,
     `puae_model = "${model}"
 puae_kickstart = "aros"
+puae_video_resolution = "auto-lores"
 puae_fastmem_size = "8"
 puae_chipmem_size = "4"
 puae_bogomem_size = "0"
@@ -44,7 +71,6 @@ puae_physical_keyboard_pass_through = "enabled"
   core.resumeMainLoop()
   if (core._get_disk_count() !== 3 || core._get_current_disk() !== 0) throw Error('Disk 1 missing')
   core._ejs_set_keyboard_enabled(1)
-  if (withCRT()) core._shader_enable(1)
   // Skip most of the blank AROS startup. Keep normal drive timing in-game.
   core._set_ff_ratio(3)
   core._toggle_fastforward(1)
@@ -56,6 +82,7 @@ puae_physical_keyboard_pass_through = "enabled"
     if (frames < limit) return
     clearInterval(timer)
     core._toggle_fastforward(0)
-    ready()
+    // The entire boot screen was covered, so defer the shader until now.
+    ready(pictureControls(core,canvas))
   },100)
 }

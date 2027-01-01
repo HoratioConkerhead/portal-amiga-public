@@ -20,7 +20,7 @@ export function equipment(ram,model,version) {
   return word(map.both)===1?'both':'blue'
 }
 
-export function monitor({core,model,version,enabled,active,crt,notify}){
+export function monitor({core,model,version,enabled,active,bezel,crt,notify}){
   const fps=document.querySelector('#fps')
   let then=0,frames=0,slow=0,warned=false,mode,ram
   function label(id,name,icon,locked){
@@ -69,7 +69,9 @@ export function monitor({core,model,version,enabled,active,crt,notify}){
       slow=rate<43?slow+elapsed:0
       if(slow>=6000&&!warned){
         warned=true
-        notify(crt()?'Low FPS · Try turning CRT off':'Low FPS · Try closing other tabs',5000)
+        const tip=bezel()?'Try turning Bezel off in Display':crt()?'Try turning CRT off':
+          model==='A1200'?'The A500 needs less CPU':'Try closing other tabs'
+        notify('Low FPS · '+tip,5000)
       }
     }
   }
