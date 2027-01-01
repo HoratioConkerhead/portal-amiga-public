@@ -3,6 +3,7 @@ import { readFileSync, mkdirSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { chromium } from 'playwright-core'
 import { PNG } from 'pngjs'
+import { testInput } from './test-input.js'
 
 const types = { html:'text/html', css:'text/css', js:'text/javascript', wasm:'application/wasm',
   jpg:'image/jpeg', webp:'image/webp', png:'image/png',webmanifest:'application/manifest+json' }
@@ -150,7 +151,8 @@ async function mobileOptions() {
     await outside()
     assert.equal(await page.locator('dialog[open]').count(),0)
     await tap('#escape')
-    assert.equal(await slider.inputValue(),'100')
+    assert.equal(await slider.inputValue(),'40')
+    assert.equal(await page.inputValue('#walk-sensitivity'),'50')
     const rect=await slider.boundingBox()
     await page.mouse.move(rect.x+rect.width*.4,rect.y+rect.height/2)
     await page.mouse.down()
@@ -158,18 +160,39 @@ async function mobileOptions() {
     await page.mouse.up()
     assert(await page.isVisible('#pause'))
     await slider.fill('65')
+    await page.fill('#walk-sensitivity','75')
+    await tap('#fps-toggle')
     await tap('#resume')
     await page.reload()
     await tap('#escape')
     assert.equal(await slider.inputValue(),'65')
+    assert.equal(await page.inputValue('#walk-sensitivity'),'75')
+    assert.equal(await page.getAttribute('#fps-toggle','aria-pressed'),'true')
     await page.screenshot({path:'dist/checks/mobile-aim.png'})
     for(const [width,height] of [[568,320],[667,375],[844,290]]){
       await page.setViewportSize({width,height})
       assert(await page.locator('#pause').evaluate(el=>el.scrollHeight<=el.clientHeight+1),'Menu overflow '+height)
     }
     await tap('#aim-default')
-    assert.equal(await slider.inputValue(),'100')
+    assert.equal(await slider.inputValue(),'40')
+    assert.equal(await page.inputValue('#walk-sensitivity'),'50')
     await tap('#resume')
+    await page.setViewportSize({width:844,height:390})
+    for(const [l,r] of [[47,47],[47,0],[0,47]]){
+      await page.evaluate(([l,r])=>{
+        const style=document.querySelector('#game').style
+        style.setProperty('--safe-left',l+'px')
+        style.setProperty('--safe-right',r+'px')
+      },[l,r])
+      await tap('#adjust')
+      const safe=await page.evaluate(([l,r])=>[...document.querySelectorAll('.tune,.tune button,.tune label,#display-label,#adjust')].every(el=>{
+        const box=el.getBoundingClientRect()
+        return box.left>=l-.1&&box.right<=innerWidth-r+.1&&el.scrollWidth<=el.clientWidth+1
+      }),[l,r])
+      await page.screenshot({path:'dist/checks/mobile-inset-'+l+'-'+r+'.png'})
+      assert(safe,'Display controls outside safe area')
+      await tap('#adjust')
+    }
     await page.goto(url+'#installed')
     await page.reload()
     assert(await page.isHidden('#expand'))
@@ -189,6 +212,9 @@ async function mobile() {
     assert(await page.isVisible('#rotate'))
     await page.setViewportSize({width:844,height:390})
     await snap('start')
+    await page.tap('#escape')
+    await page.tap('#fps-toggle')
+    await page.tap('#resume')
     await page.tap('#boot')
     for (const model of ['A1200','A500']) {
       assert.equal(await page.textContent('#quick-switch .running'),'Running '+model)
@@ -196,6 +222,11 @@ async function mobile() {
       await waitForScreen(page,'mobile-'+model,'title')
       await page.tap('#enter')
       await waitForScreen(page,'mobile-'+model,'chamber')
+      await page.waitForSelector('#fps:visible')
+      await page.waitForFunction(()=>document.querySelector('#fps').textContent.includes('.') )
+      console.log('Measured',model,await page.textContent('#fps'))
+      if(await page.getAttribute('meta[name="version"]','content')==='v0.5')
+        await page.waitForSelector('#primary.locked + #secondary.locked',{timeout:6000})
       const session=await page.context().newCDPSession(page)
       const touch=(type,...touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints})
       const centre=async (selector,id)=>{
@@ -262,6 +293,7 @@ async function mobile() {
 }
 try {
   await mobileOptions()
+  await testInput(browser,'http://127.0.0.1:'+server.address().port+'/')
   if(!process.argv.includes('--options')){
     if (!process.argv.includes('--mobile')) for (const model of ['A500','A1200']) await run(model)
     await mobile()

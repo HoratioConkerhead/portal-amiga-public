@@ -1,5 +1,5 @@
 // PUAE consumes physical keyboard codes and relative mouse motion on the canvas.
-export function sticks(canvas, ready, unlock, sensitivity) {
+export function sticks(canvas, ready, unlock, sensitivity, walkSensitivity) {
   const active = new Map()
   const down = new Set()
   const pending = new Map()
@@ -46,10 +46,11 @@ export function sticks(canvas, ready, unlock, sensitivity) {
   function steer(el,x,y) {
     const size=Math.hypot(x,y)
     if (el.id==='walk') {
-      send('KeyA',x<-.35)
-      send('KeyD',x>.35)
-      send('KeyW',y<-.35)
-      send('KeyS',y>.35)
+      const threshold=.35+(100-walkSensitivity())*.004
+      send('KeyA',x < -threshold)
+      send('KeyD',x > threshold)
+      send('KeyW',y < -threshold)
+      send('KeyS',y > threshold)
     } else if (size<=.13) {
       // Only the cap springs back. Never send a compensating mouse movement.
       cancelAnimationFrame(frame)
@@ -81,6 +82,7 @@ export function sticks(canvas, ready, unlock, sensitivity) {
     else lift(code,100-performance.now()+start)
   }
   function reset() {
+    steer({id:'look'},0,0)
     for (const id of active.keys()) release(id)
     for (const timer of pending.values()) clearTimeout(timer)
     pending.clear()
@@ -104,5 +106,5 @@ export function sticks(canvas, ready, unlock, sensitivity) {
   }
   window.addEventListener('blur',reset)
   document.addEventListener('visibilitychange',reset)
-  return {reset,pulse}
+  return {reset,pulse,steer,hold,lift,touching:()=>active.size>0}
 }

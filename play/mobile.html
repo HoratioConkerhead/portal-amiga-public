@@ -12,9 +12,9 @@
 <title>Portal on the Amiga • Mobile test · v0.5</title>
 <meta name="version" content="v0.5">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="mobile.css?v=2">
+<link rel="stylesheet" href="mobile.css?v=3">
 <script defer src="puae_libretro.js"></script>
-<script type="module" src="mobile.js?v=2"></script>
+<script type="module" src="mobile.js?v=3"></script>
 <body>
 <svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
 <defs>
@@ -61,15 +61,15 @@
    <button class="switch-model" aria-haspopup="dialog"></button>
   </section>
  </aside>
- <div id="display"><div id="frame"><canvas tabindex="0" aria-label="Amiga display"></canvas><div id="welcome"><span id="spec"></span><h1>PORTAL</h1><button id="boot">Start Amiga</button><p id="progress" role="status">AROS Kickstart · Three disks</p><a href="./">Classic player</a></div></div><output id="feedback" aria-live="polite"></output></div>
+ <div id="display"><div id="frame"><canvas tabindex="0" aria-label="Amiga display"></canvas><div id="welcome"><span id="spec"></span><h1>PORTAL</h1><button id="boot">Start Amiga</button><p id="progress" role="status">AROS Kickstart · Three disks</p><a href="./">Classic player</a></div></div><output id="feedback" aria-live="polite"></output><span id="fps" hidden></span></div>
  <aside id="right">
   <div class="row system">
    <button id="crt" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="3"/><path d="M7 9h10M7 13h10M9 21h6"/></svg>CRT</button>
    <button id="expand" aria-label="Full screen"><svg><use href="#corners"/></svg></button>
   </div>
   <div class="row action">
-   <button id="primary" data-mouse="0"><svg><use href="#portal"/></svg><span class="name">Blue</span></button>
-   <button id="secondary" data-mouse="2"><svg><use href="#portal"/></svg><span class="name">Orange</span></button>
+   <button id="primary" class="locked" data-mouse="0"><svg><use href="#lock"/></svg><span class="name">Blue</span></button>
+   <button id="secondary" class="locked" data-mouse="2"><svg><use href="#lock"/></svg><span class="name">Orange</span></button>
   </div>
   <button class="row stick" id="look" aria-label="Mouse look stick">
    <svg class="marks"><use href="#ring"/></svg><span class="cap"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.7"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><path d="M12 1v5M1 12h5m6 6v5m6-11h5"/></svg><span>Aim</span></span>
@@ -95,14 +95,19 @@
  <header class="option-title"><h2 id="pause-heading">Options</h2><span class="running"></span></header>
  <button class="switch-model" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h17l-4-4M21 16H4l4 4"/></svg><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
  <div id="aim-control">
-  <label for="sensitivity">Aim sensitivity</label>
-  <output for="sensitivity" id="aim-value">100%</output>
-  <input type="range" id="sensitivity" min="10" max="250" step="5" value="100" aria-describedby="aim-help">
-  <button id="aim-default" aria-label="Reset aim sensitivity to 100%">Reset</button>
+  <div><label for="walk-sensitivity">Walk sensitivity</label><output for="walk-sensitivity">50%</output>
+   <input type="range" id="walk-sensitivity" min="25" max="150" step="5" value="50"></div>
+  <div><label for="sensitivity">Aim sensitivity</label><output for="sensitivity">40%</output>
+   <input type="range" id="sensitivity" min="10" max="250" step="5" value="40"></div>
  </div>
- <p id="aim-help">Right stick only. Lift to stop turning. When carrying a cube, Blue nudges and Orange drops.</p>
- <fieldset><button id="send-esc">Game Esc</button><button id="sound" aria-pressed="true">Sound</button><button id="keys">Keys</button></fieldset>
+ <fieldset class="tools"><button id="aim-default">Reset sticks</button><button id="fps-toggle" aria-pressed="false">FPS</button><button id="sound" aria-pressed="true">Sound</button></fieldset>
+ <fieldset><button id="send-esc">Game Esc</button><button id="keys" aria-expanded="false">Keys</button><button id="pad-help" aria-expanded="false">Controller</button></fieldset>
  <fieldset id="extra" hidden></fieldset>
+ <div id="pad-guide" hidden>
+  <b id="pad-state">Pair a controller and press a button</b>
+  <p>Left stick moves, right stick aims. L2 fires blue, R2 fires orange. When carrying, L2 nudges and R2 drops.</p>
+  <p>✕ Jump · ○ Crouch · □ Use · △ Enter<br>L1 Game Esc · Options Pause / Resume</p>
+ </div>
  <button id="resume">Resume</button>
 </dialog>
 <dialog id="install" aria-labelledby="install-heading">

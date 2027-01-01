@@ -1,0 +1,89 @@
+import assert from 'node:assert/strict'
+
+// Exercise controller inputs and unusual timing deterministically, independently
+// of the two real PUAE boot checks in smoke.js.
+export async function testInput(browser,base){
+  const p=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true})
+  const errors=[]
+  p.on('pageerror',err=>{console.error(err.message);errors.push(err.message)})
+  p.on('console',msg=>{if(msg.type()==='error')console.log(msg.text().slice(0,140))})
+  p.setDefaultTimeout(6500)
+  try{
+    await p.addInitScript(()=>{
+      const ram=new Uint8Array(0x60000)
+      const word=(address,value)=>new DataView(ram.buffer).setUint16(address,value)
+      word(0x5bc00,0x48e7)
+      word(0x5bc02,0xfffe)
+      word(0x5bc04,0x33c0)
+      word(0x5bc06,5)
+      word(0x5bc08,0xbed6)
+      word(0x5bc0a,0x4df9)
+      window.setWord=word
+      window.mockCore={
+        AL:{},pauseMainLoop(){},resumeMainLoop(){},_shader_enable(){},
+        EmulatorJSGetMemoryData(){return ram},
+        _get_current_frame_count(){return Math.floor(performance.now()*.03)}
+      }
+      window.pad={mapping:'standard',connected:true,index:0,id:'Test controller',axes:[0,0,0,0],
+        buttons:Array.from({length:17},()=>({pressed:false,value:0}))}
+      Object.defineProperty(navigator,'getGamepads',{value:()=>[window.pad]})
+    })
+    await p.route('**/amiga.js',r=>r.fulfill({contentType:'text/javascript',
+      body:'export function bootAmiga({onBoot,ready}){ onBoot(window.mockCore); ready() }'}))
+    await p.goto(base+'play/mobile.html')
+    await p.tap('#escape')
+    await p.tap('#fps-toggle')
+    await p.tap('#resume')
+    await p.tap('#boot')
+    await p.waitForSelector('#welcome',{state:'hidden'})
+    await p.evaluate(()=>{
+      window.events=[]
+      for(const name of ['keydown','keyup','mousemove','mousedown','mouseup']){
+        document.querySelector('canvas').addEventListener(name,e=>{
+          events.push(name+':'+(name==='mousemove'?e.movementX:e.code??e.button))
+        })
+      }
+      pad.axes=[.4,0,.05,0]
+    })
+    await p.waitForTimeout(160)
+    assert.equal(await p.evaluate(()=>events.length),0)
+    await p.evaluate(()=>{
+      pad.axes=[0,-1,.8,0]
+      for(const i of [0,1,2,3,4,6,7])pad.buttons[i].pressed=true
+    })
+    await p.waitForFunction(()=>events.some(e=>e.startsWith('mousemove:')))
+    await p.evaluate(()=>pad.connected=false)
+    await p.waitForTimeout(160)
+    const captured=await p.evaluate(()=>events)
+    for(const code of ['KeyW','Space','ControlLeft','KeyE','Enter','Escape']){
+      for(const action of ['keydown','keyup'])assert(captured.includes(action+':'+code),action+code)
+    }
+    for(const code of [0,2])for(const action of ['mousedown','mouseup'])assert(captured.includes(action+':'+code))
+    await p.waitForTimeout(100)
+    assert.equal(await p.evaluate(()=>events.length),captured.length)
+    await p.evaluate(()=>{
+      pad.axes=[0,0,0,0]
+      for(const button of pad.buttons)button.pressed=false
+      pad.connected=true
+      window.dispatchEvent(new Event('gamepadconnected'))
+      pad.buttons[9].pressed=true
+    })
+    await p.waitForSelector('#pause[open]')
+    await p.evaluate(()=>pad.buttons[9].pressed=false)
+    await p.tap('#pad-help')
+    await p.screenshot({path:'dist/checks/mobile-pad.png'})
+    await p.tap('#resume')
+    await p.evaluate(()=>setWord(0x4069a,1))
+    await p.waitForFunction(()=>document.querySelector('#primary .name').textContent==='Nudge')
+    assert.equal(await p.textContent('#secondary .name'),'Drop')
+    assert.equal(await p.locator('#right .locked').count(),0)
+    await p.evaluate(()=>{setWord(0x4069a,0);setWord(0x40b52,1)})
+    await p.waitForSelector('#primary:not(.locked) + #secondary.locked')
+    await p.evaluate(()=>setWord(0x4115e,1))
+    await p.waitForSelector('#primary:not(.locked) + #secondary:not(.locked)')
+    await p.waitForFunction(()=>document.querySelector('#feedback').textContent.includes('Try turning CRT off'),null,{timeout:10000})
+    assert(await p.isVisible('#fps.slow'))
+    assert.deepEqual(errors,[])
+    console.log('Passed simulated controller, disconnect, inventory and sustained 30 FPS checks')
+  }finally{await p.close()}
+}

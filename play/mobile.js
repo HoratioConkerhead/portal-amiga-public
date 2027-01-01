@@ -1,5 +1,7 @@
 import {bootAmiga} from './amiga.js'
-import {sticks} from './sticks.js?v=2'
+import {sticks} from './sticks.js?v=3'
+import {monitor} from './status.js'
+import {gamepad} from './gamepad.js'
 
 const $=s=>document.querySelector(s)
 const all=s=>[...document.querySelectorAll(s)]
@@ -12,23 +14,28 @@ const version=$('meta[name="version"]').content
 const portrait=matchMedia('(orientation:portrait)')
 let core, running=false, paused=false, sound=true, timer
 const aimKey='amiga.touch.aim.v1'
-const aim=$('#sensitivity')
-let sensitivity=100
+const aim=$('#sensitivity'),walk=$('#walk-sensitivity')
+const walkKey='amiga.touch.walk.v1',fpsKey='amiga.touch.fps.v1'
+let sensitivity=40,walking=50,showFPS=false
 try {
   const stored=Number(localStorage.getItem(aimKey))
   if(stored>=10&&stored<=250&&stored%5===0)sensitivity=stored
+  const left=Number(localStorage.getItem(walkKey))
+  if(left>=25&&left<=150&&left%5===0)walking=left
+  showFPS=localStorage.getItem(fpsKey)==='true'
 } catch {}
-const input=sticks(canvas,()=>running&&!paused,unlock,()=>sensitivity/100)
+const ready=()=>running&&!paused&&!document.body.classList.contains('tuning')
+const input=sticks(canvas,ready,unlock,()=>sensitivity/100,()=>walking)
 function unlock(){
   canvas.focus({preventScroll:true})
   core?.AL.currentCtx?.audioCtx.resume()
 }
-function flash(message){
+function flash(message,duration=1600){
   const note=$('#feedback')
   note.textContent=message
   note.classList.add('live')
   clearTimeout(timer)
-  timer=setTimeout(()=>note.classList.remove('live'),1600)
+  timer=setTimeout(()=>note.classList.remove('live'),duration)
 }
 function syncPause(){
   const stop=!!$('dialog[open]')||portrait.matches||document.hidden
@@ -136,29 +143,52 @@ for(const b of all('[data-profile]'))b.onclick=()=>{settings.profile=b.dataset.p
 for(const el of all('.tune input'))el.oninput=()=>{settings[el.id]=el.valueAsNumber;display()}
 display()
 function updateAim(){
-  const value=aim.value+'%'
-  $('#aim-value').textContent=value
-  aim.setAttribute('aria-valuetext',value)
-  const changed=aim.valueAsNumber!==sensitivity||$('#sound').getAttribute('aria-pressed')!==String(sound)
+  for(const slider of [aim,walk]){
+    const value=slider.value+'%'
+    slider.previousElementSibling.textContent=value
+    slider.setAttribute('aria-valuetext',value)
+  }
+  const changed=aim.valueAsNumber!==sensitivity||walk.valueAsNumber!==walking||
+    $('#fps-toggle').getAttribute('aria-pressed')!==String(showFPS)||$('#sound').getAttribute('aria-pressed')!==String(sound)
   $('#resume').textContent=changed?'Save and resume':'Resume'
 }
-aim.oninput=updateAim
-$('#aim-default').onclick=()=>{aim.value=100;updateAim()}
+aim.oninput=walk.oninput=updateAim
+$('#aim-default').onclick=()=>{aim.value=40;walk.value=50;updateAim()}
+$('#fps-toggle').onclick=()=>{
+  pressed($('#fps-toggle'),$('#fps-toggle').getAttribute('aria-pressed')!=='true')
+  updateAim()
+}
+function panels(panel){
+  for(const [id,button] of [['extra','keys'],['pad-guide','pad-help']]){
+    const content=$('#'+id)
+    content.hidden=panel!==id||!content.hidden
+    $('#'+button).setAttribute('aria-expanded',String(!content.hidden))
+  }
+}
 $('#escape').onclick=()=>{
   aim.value=sensitivity
+  walk.value=walking
+  pressed($('#fps-toggle'),showFPS)
   pressed($('#sound'),sound)
   updateAim()
-  $('#extra').hidden=true
+  panels(null)
   show(pause)
 }
 $('#resume').onclick=()=>{
   sensitivity=aim.valueAsNumber
-  try{localStorage.setItem(aimKey,String(sensitivity))}catch{}
+  walking=walk.valueAsNumber
+  showFPS=$('#fps-toggle').getAttribute('aria-pressed')==='true'
+  try{
+    localStorage.setItem(aimKey,String(sensitivity))
+    localStorage.setItem(walkKey,String(walking))
+    localStorage.setItem(fpsKey,String(showFPS))
+  }catch{}
   sound=$('#sound').getAttribute('aria-pressed')==='true'
   core?.AL.currentCtx?.sources.forEach(s=>s.gain.gain.value=sound?1:0)
   pause.close()
 }
-$('#keys').onclick=()=>$('#extra').hidden=!$('#extra').hidden
+$('#keys').onclick=()=>panels('extra')
+$('#pad-help').onclick=()=>panels('pad-guide')
 function key(code){
   pause.close()
   syncPause()
@@ -233,11 +263,19 @@ async function start(){
       for(const b of all('[data-disk],#sound,#send-esc,#keys'))b.disabled=false
       unlock()
       syncPause()
+      monitor({core,model,version,enabled:()=>showFPS,active:()=>running&&!paused,
+        crt:()=>settings.fx,notify:flash})
     }
   })
 }
 for(const b of all('#sound,#send-esc,#keys'))b.disabled=true
 $('#boot').onclick=()=>start().catch(fail)
+gamepad(input,{ready,notify:flash,menu(){
+  if(restart.open||$('#install').open||portrait.matches)return
+  if(pause.open)$('#resume').click()
+  else if(document.body.classList.contains('tuning'))tune(false)
+  else if(running)$('#escape').click()
+}})
 if(address.searchParams.get('boot')==='1'){
   address.searchParams.delete('boot')
   history.replaceState(null,'',address.href)

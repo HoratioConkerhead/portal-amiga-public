@@ -8,7 +8,13 @@ To retry or roll back the live disks, run **Test and publish the Amiga player** 
 
 ## Checks
 
-The separate [mobile test page](https://horatioconkerhead.github.io/portal-amiga-public/play/mobile.html) defaults to A1200. Use the model switch to restart on Disk 1 or append `?model=A500`. Tap Enter once the title appears. The touch controls send keyboard and relative mouse events. The game handles cube actions internally, so the two mouse buttons keep their colour labels. The live display uses the player’s lightweight shader and adjustable screen filters.
+The separate [mobile test page](https://horatioconkerhead.github.io/portal-amiga-public/play/mobile.html) defaults to A1200. Use the model switch to restart on Disk 1 or append `?model=A500`. Tap Enter once the title appears. The live display uses the player’s lightweight shader and adjustable screen filters. For iPhone use Safari’s Add to Home Screen and open the new icon.
+
+Esc opens the browser options. Walk adjusts the threshold for WASD movement and Aim adjusts relative mouse speed. Reset sticks restores 50% Walk and 40% Aim. Save and resume applies the controls and FPS setting. Tap outside to cancel. The optional FPS indicator measures PUAE frames per second against the PAL target of 50. The game can redraw more slowly even at full emulation speed.
+
+Pair a standard controller and press a button. Use the left stick or D-pad to move and the right stick to aim. On a DualShock 4, cross jumps, circle crouches, square uses, triangle sends Enter, L1 sends game Esc and Options pauses or resumes. L2 fires blue or nudges, R2 fires orange or drops.
+
+For v0.5, `play/status.js` reads the active Disk 1 module signature and its big-endian equipment flags from PUAE Chip RAM. It never writes to that memory. Locks are visual so prompts can still accept clicks. For another release, verify both builds’ addresses, signatures, pickup states and cube handling before enabling this feature. Unknown builds retain ordinary mouse controls.
 
 After a build, `node smoke.js --mobile` runs the mobile checks alone. They exercise the portrait prompt, both boots through Chamber 00, simultaneous stick input, stopping aim, disk selection, pause, display controls and a confirmed model switch. These tests simulate touch in desktop Chrome. Check performance and input feel on a phone separately.
 
