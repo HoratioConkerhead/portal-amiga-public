@@ -1,5 +1,5 @@
 // PUAE consumes physical keyboard codes and relative mouse motion on the canvas.
-export function sticks(canvas, ready, unlock) {
+export function sticks(canvas, ready, unlock, sensitivity) {
   const active = new Map()
   const down = new Set()
   const pending = new Map()
@@ -55,7 +55,7 @@ export function sticks(canvas, ready, unlock) {
       cancelAnimationFrame(frame)
       frame=vx=vy=dx=dy=0
     } else {
-      const rate=390*Math.pow((size-.13)/.87,1.65)/size
+      const rate=390*sensitivity()*Math.pow((size-.13)/.87,1.65)/size
       vx=x*rate
       vy=y*rate
       if (!frame) {last=performance.now();frame=requestAnimationFrame(aim)}

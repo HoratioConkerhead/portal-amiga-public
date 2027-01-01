@@ -5,7 +5,7 @@ import { chromium } from 'playwright-core'
 import { PNG } from 'pngjs'
 
 const types = { html:'text/html', css:'text/css', js:'text/javascript', wasm:'application/wasm',
-  jpg:'image/jpeg', webp:'image/webp' }
+  jpg:'image/jpeg', webp:'image/webp', png:'image/png',webmanifest:'application/manifest+json' }
 const server = createServer((req,res) => {
   const path = new URL(req.url,'http://localhost').pathname.replace(/\/$/,'/index.html')
   try {
@@ -115,6 +115,69 @@ async function run(model) {
     await page.close()
   }
 }
+async function mobileOptions() {
+  const page=await browser.newPage({
+    viewport:{width:844,height:390},hasTouch:true,isMobile:true,
+    userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1'
+  })
+  page.setDefaultTimeout(5000)
+  const failures=[]
+  page.on('pageerror',e=>failures.push(e.message))
+  // Simulate a phone without the document fullscreen API, not a real WebKit device.
+  await page.addInitScript(()=>{
+    Object.defineProperty(document,'fullscreenEnabled',{value:false})
+    Object.defineProperty(document,'webkitFullscreenEnabled',{value:false})
+    Object.defineProperty(navigator,'standalone',{value:location.hash==='#installed'})
+  })
+  const url='http://127.0.0.1:'+server.address().port+'/play/mobile.html'
+  const tap=selector=>page.tap(selector)
+  const outside=()=>page.touchscreen.tap(35,34)
+  const slider=page.locator('#sensitivity')
+  try{
+    await page.goto(url)
+    await tap('#expand')
+    assert(await page.isVisible('#install'))
+    await page.screenshot({path:'dist/checks/mobile-install.png'})
+    await outside()
+    assert.equal(await page.locator('dialog[open]').count(),0)
+    await tap('#escape')
+    await slider.fill('55')
+    await tap('#pause .switch-model')
+    await outside()
+    assert(!await page.isVisible('#restart'))
+    assert(await page.isVisible('#pause'))
+    assert.equal(await slider.inputValue(),'55')
+    await outside()
+    assert.equal(await page.locator('dialog[open]').count(),0)
+    await tap('#escape')
+    assert.equal(await slider.inputValue(),'100')
+    const rect=await slider.boundingBox()
+    await page.mouse.move(rect.x+rect.width*.4,rect.y+rect.height/2)
+    await page.mouse.down()
+    await page.mouse.move(820,rect.y+rect.height/2)
+    await page.mouse.up()
+    assert(await page.isVisible('#pause'))
+    await slider.fill('65')
+    await tap('#resume')
+    await page.reload()
+    await tap('#escape')
+    assert.equal(await slider.inputValue(),'65')
+    await page.screenshot({path:'dist/checks/mobile-aim.png'})
+    for(const [width,height] of [[568,320],[667,375],[844,290]]){
+      await page.setViewportSize({width,height})
+      assert(await page.locator('#pause').evaluate(el=>el.scrollHeight<=el.clientHeight+1),'Menu overflow '+height)
+    }
+    await tap('#aim-default')
+    assert.equal(await slider.inputValue(),'100')
+    await tap('#resume')
+    await page.goto(url+'#installed')
+    await page.reload()
+    assert(await page.isHidden('#expand'))
+    assert.deepEqual(failures,[])
+    console.log('Mobile options, cancel, sensitivity and standalone checks passed')
+  }finally{await page.close()}
+}
+
 async function mobile() {
   const page = await browser.newPage({viewport:{width:390,height:844}, isMobile:true,hasTouch:true})
   const errors=[]
@@ -198,8 +261,11 @@ async function mobile() {
   }
 }
 try {
-  if (!process.argv.includes('--mobile')) for (const model of ['A500','A1200']) await run(model)
-  await mobile()
+  await mobileOptions()
+  if(!process.argv.includes('--options')){
+    if (!process.argv.includes('--mobile')) for (const model of ['A500','A1200']) await run(model)
+    await mobile()
+  }
 } finally {
   await browser.close()
   server.close()

@@ -1,5 +1,5 @@
 import {bootAmiga} from './amiga.js'
-import {sticks} from './sticks.js'
+import {sticks} from './sticks.js?v=2'
 
 const $=s=>document.querySelector(s)
 const all=s=>[...document.querySelectorAll(s)]
@@ -11,7 +11,14 @@ const next=model==='A1200'?'A500':'A1200'
 const version=$('meta[name="version"]').content
 const portrait=matchMedia('(orientation:portrait)')
 let core, running=false, paused=false, sound=true, timer
-const input=sticks(canvas,()=>running&&!paused,unlock)
+const aimKey='amiga.touch.aim.v1'
+const aim=$('#sensitivity')
+let sensitivity=100
+try {
+  const stored=Number(localStorage.getItem(aimKey))
+  if(stored>=10&&stored<=250&&stored%5===0)sensitivity=stored
+} catch {}
+const input=sticks(canvas,()=>running&&!paused,unlock,()=>sensitivity/100)
 function unlock(){
   canvas.focus({preventScroll:true})
   core?.AL.currentCtx?.audioCtx.resume()
@@ -24,7 +31,7 @@ function flash(message){
   timer=setTimeout(()=>note.classList.remove('live'),1600)
 }
 function syncPause(){
-  const stop=pause.open||restart.open||portrait.matches||document.hidden
+  const stop=!!$('dialog[open]')||portrait.matches||document.hidden
   if(!running||stop===paused)return
   input.reset()
   paused=stop
@@ -33,7 +40,24 @@ function syncPause(){
 }
 portrait.addEventListener('change',syncPause)
 document.addEventListener('visibilitychange',syncPause)
-for(const dialog of [pause,restart])dialog.addEventListener('close',syncPause)
+for(const dialog of all('dialog')){
+  dialog.addEventListener('close',syncPause)
+  // A slider drag that ends off the panel must not dismiss the dialog.
+  let beganOutside=false
+  function outside(e){
+    const r=dialog.getBoundingClientRect()
+    return e.target===dialog&&(e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>=r.bottom)
+  }
+  dialog.addEventListener('pointerdown',e=>{beganOutside=outside(e)})
+  dialog.addEventListener('click',e=>{
+    if(beganOutside&&outside(e)){
+      e.preventDefault()
+      e.stopPropagation()
+      dialog.close()
+    }
+    beganOutside=false
+  })
+}
 function show(dialog){dialog.showModal();syncPause()}
 document.oncontextmenu=e=>e.preventDefault()
 $('#spec').textContent=model+' · '+(model==='A500'?'OCS':'AGA')+' · '+version
@@ -111,8 +135,29 @@ for(const b of all('[data-key]'))b.onclick=()=>{
 for(const b of all('[data-profile]'))b.onclick=()=>{settings.profile=b.dataset.profile;display()}
 for(const el of all('.tune input'))el.oninput=()=>{settings[el.id]=el.valueAsNumber;display()}
 display()
-$('#escape').onclick=()=>show(pause)
-$('#resume').onclick=()=>pause.close()
+function updateAim(){
+  const value=aim.value+'%'
+  $('#aim-value').textContent=value
+  aim.setAttribute('aria-valuetext',value)
+  const changed=aim.valueAsNumber!==sensitivity||$('#sound').getAttribute('aria-pressed')!==String(sound)
+  $('#resume').textContent=changed?'Save and resume':'Resume'
+}
+aim.oninput=updateAim
+$('#aim-default').onclick=()=>{aim.value=100;updateAim()}
+$('#escape').onclick=()=>{
+  aim.value=sensitivity
+  pressed($('#sound'),sound)
+  updateAim()
+  $('#extra').hidden=true
+  show(pause)
+}
+$('#resume').onclick=()=>{
+  sensitivity=aim.valueAsNumber
+  try{localStorage.setItem(aimKey,String(sensitivity))}catch{}
+  sound=$('#sound').getAttribute('aria-pressed')==='true'
+  core?.AL.currentCtx?.sources.forEach(s=>s.gain.gain.value=sound?1:0)
+  pause.close()
+}
 $('#keys').onclick=()=>$('#extra').hidden=!$('#extra').hidden
 function key(code){
   pause.close()
@@ -127,19 +172,36 @@ for(const letter of '0123456789LCYSNROG'){
   $('#extra').append(b)
 }
 $('#sound').onclick=()=>{
-  sound=!sound
-  pressed($('#sound'),sound)
-  core?.AL.currentCtx?.sources.forEach(s=>s.gain.gain.value=sound?1:0)
+  pressed($('#sound'),$('#sound').getAttribute('aria-pressed')!=='true')
+  updateAim()
 }
-$('#expand').onclick=async()=>{
+const fullscreen=()=>document.fullscreenElement||document.webkitFullscreenElement
+const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+const standalone=()=>navigator.standalone||matchMedia('(display-mode: standalone)').matches
+const expand=$('#expand')
+function fullscreenStatus(){
+  expand.hidden=standalone()&&!fullscreen()
+  const label=fullscreen()?'Exit full screen':'Full screen'
+  expand.setAttribute('aria-label',label)
+  $('#expand use').setAttribute('href',fullscreen()?'#shrink':'#corners')
+}
+function fullscreenHelp(){
+  if(ios)show($('#install'))
+  else flash('Full screen blocked by browser')
+}
+$('#close-install').onclick=()=>$('#install').close()
+expand.onclick=async()=>{
+  const root=document.documentElement
   try{
-    if(document.fullscreenElement)await document.exitFullscreen()
-    else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen()
-    else if(document.documentElement.webkitRequestFullscreen)document.documentElement.webkitRequestFullscreen()
-    else flash('Fullscreen unavailable')
-  }catch{flash('Fullscreen unavailable')}
+    if(fullscreen())await (document.exitFullscreen||document.webkitExitFullscreen).call(document)
+    else if(document.fullscreenEnabled&&root.requestFullscreen)await root.requestFullscreen()
+    else if(document.webkitFullscreenEnabled&&root.webkitRequestFullscreen)root.webkitRequestFullscreen()
+    else fullscreenHelp()
+  }catch{fullscreenHelp()}
 }
-document.onfullscreenchange=()=>$('#expand use').setAttribute('href',document.fullscreenElement?'#shrink':'#corners')
+for(const event of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(event,fullscreenStatus)
+document.addEventListener('webkitfullscreenerror',fullscreenHelp)
+fullscreenStatus()
 for(const b of all('[data-disk]'))b.onclick=()=>{
   if(!running)return
   const i=Number(b.dataset.disk)-1

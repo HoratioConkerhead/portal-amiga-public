@@ -69,8 +69,8 @@ aside button:active,aside button.active,dialog button:active{background-color:#3
 #feedback.live{opacity:1}
 #rotate{display:none}
 dialog{--u:1px;border:1px solid #4c6779;color:var(--white);background:#071420fa;padding:20px 24px;border-radius:16px;width:min(94%,430px);max-height:94dvh;box-shadow:0 24px 50px #000a}
-dialog::backdrop{background:#01070e85}
-#pause::backdrop{background:#01070e14;-webkit-backdrop-filter:blur(.8px);backdrop-filter:blur(.8px)}
+dialog::backdrop{background:#01070e85;cursor:pointer}
+#pause::backdrop{background:#01070e24;-webkit-backdrop-filter:blur(1.6px);backdrop-filter:blur(1.6px)}
 #pause{background:#071420;box-shadow:0 5px 22px #0008}
 dialog h2{margin:0;font-size:21px;letter-spacing:-.025em}
 dialog p{color:#b5c9d5;font-size:13px;margin:5px 0 16px;line-height:1.4;font-weight:450}
@@ -214,6 +214,33 @@ canvas,#welcome{position:absolute;inset:0;width:100%!important;height:100%!impor
 #boot{padding:0 22px;min-height:44px;border-radius:12px;font-weight:750}
 #progress,#welcome a{font-size:clamp(11px,3dvh,16px);color:#bbd1de}
 #extra{display:grid;grid-template-columns:repeat(6,1fr)}
+#pause,#install{touch-action:pan-y;overscroll-behavior:contain;overflow-y:auto}
+#pause #resume{margin:0}
+#pause #extra button{min-height:36px}
+#pause:has(#extra:not([hidden])) :is(.switch-model,#aim-control,#aim-help){display:none}
+#aim-control{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 10px;padding:6px 0 0}
+#aim-value{font:700 15px Consolas,monospace;color:var(--ice);text-align:right}
+#sensitivity{min-width:0;width:100%;height:40px;margin:0;accent-color:var(--ice);cursor:pointer;touch-action:none}
+#aim-default{min-height:32px;padding:0 10px;font-size:10px;border-radius:9px}
+#aim-help{margin:1px 0 6px;font-size:12px}
+#close-install{width:100%;background:var(--ice);color:#02171f}
+#install ol{padding-left:1.4em;font-weight:400;line-height:1.45}
+#install li{margin:5px 0}
+#install p{margin:6px 0 10px}
+@media(max-height:370px){
+ #pause,#install{padding:10px 16px}
+ #pause .switch-model{margin:5px 0}
+ #pause fieldset{margin:6px 0}
+ #pause button,#close-install{min-height:36px}
+ #aim-control{padding:0}
+ #aim-help{line-height:1.25}
+ #install{width:min(90vw,500px);font-size:13px}
+ #install ol{margin:6px 0}
+}
+@media(max-height:305px){
+ #aim-help{display:none}
+ #pause #extra button{min-height:28px}
+}
 #enter{color:var(--ice)}
 #game.filtered #frame:after,#game.lines #frame:before{content:"";position:absolute;inset:0;pointer-events:none}
 #game.filtered #frame:after{background:repeating-linear-gradient(90deg,#f004 0 1px,#0f04 1px 2px,#00f4 2px 3px),repeating-linear-gradient(#0003 0 1px,transparent 1px 4px);opacity:var(--mask);mix-blend-mode:multiply}

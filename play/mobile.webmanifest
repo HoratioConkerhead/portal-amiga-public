@@ -1,0 +1,11 @@
+{
+  "name": "Portal on the Amiga",
+  "short_name": "Amiga",
+  "start_url": "./mobile.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "theme_color": "#020e19",
+  "background_color": "#020e19",
+  "icons": [{"src":"amiga.png","sizes":"512x512","type":"image/png"}]
+}

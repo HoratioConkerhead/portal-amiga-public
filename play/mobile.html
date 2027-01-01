@@ -3,12 +3,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#020e19">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Amiga">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="mobile.webmanifest">
+<link rel="apple-touch-icon" href="amiga.png">
 <title>Portal on the Amiga • Mobile test · v0.5</title>
 <meta name="version" content="v0.5">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="mobile.css">
+<link rel="stylesheet" href="mobile.css?v=2">
 <script defer src="puae_libretro.js"></script>
-<script type="module" src="mobile.js"></script>
+<script type="module" src="mobile.js?v=2"></script>
 <body>
 <svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
 <defs>
@@ -88,10 +94,28 @@
 <dialog id="pause" aria-labelledby="pause-heading">
  <header class="option-title"><h2 id="pause-heading">Options</h2><span class="running"></span></header>
  <button class="switch-model" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h17l-4-4M21 16H4l4 4"/></svg><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
- <p>Tap Enter at the title. Lift Aim to stop turning. When carrying a cube, Blue nudges and Orange drops. Game Esc opens the Amiga menu.</p>
+ <div id="aim-control">
+  <label for="sensitivity">Aim sensitivity</label>
+  <output for="sensitivity" id="aim-value">100%</output>
+  <input type="range" id="sensitivity" min="10" max="250" step="5" value="100" aria-describedby="aim-help">
+  <button id="aim-default" aria-label="Reset aim sensitivity to 100%">Reset</button>
+ </div>
+ <p id="aim-help">Right stick only. Lift to stop turning. When carrying a cube, Blue nudges and Orange drops.</p>
  <fieldset><button id="send-esc">Game Esc</button><button id="sound" aria-pressed="true">Sound</button><button id="keys">Keys</button></fieldset>
  <fieldset id="extra" hidden></fieldset>
- <fieldset><button id="resume">Resume</button></fieldset>
+ <button id="resume">Resume</button>
+</dialog>
+<dialog id="install" aria-labelledby="install-heading">
+ <h2 id="install-heading">Play without Safari’s tabs</h2>
+ <p>On iPhone, open the player from your Home Screen to hide the browser controls.</p>
+ <ol>
+  <li>In Safari, tap <b>Share</b>. Look in the page menu if needed.</li>
+  <li>Choose <b>Add to Home Screen</b>.</li>
+  <li>Enable <b>Open as Web App</b> if shown, then tap <b>Add</b>.</li>
+  <li>Launch the new icon and turn your phone sideways.</li>
+ </ol>
+ <p>Opening the app starts a new Amiga session.</p>
+ <button id="close-install">Back to player</button>
 </dialog>
 <dialog id="restart" aria-labelledby="restart-title" aria-describedby="restart-copy">
  <span class="running"></span>
