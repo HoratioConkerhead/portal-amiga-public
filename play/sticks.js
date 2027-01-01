@@ -4,7 +4,7 @@ export function sticks(canvas, ready, unlock, sensitivity, walkSensitivity,
   const active = new Map()
   const down = new Set()
   const pending = new Map()
-  let vx=0, vy=0, dx=0, dy=0, last=0, frame=0
+  let vx=0, vy=0, dx=0, dy=0, last=0, frame=0, captureTimer=0
   function send(code, on) {
     if (down.has(code)===on) return
     if (on) down.add(code)
@@ -21,8 +21,13 @@ export function sticks(canvas, ready, unlock, sensitivity, walkSensitivity,
     }
   }
   function hold(code) {
-    clearTimeout(pending.get(code))
-    pending.delete(code)
+    // Complete the previous tap before a quick re-press. Its delayed
+    // release must neither swallow the new press nor end it early.
+    if (pending.has(code)) {
+      clearTimeout(pending.get(code))
+      pending.delete(code)
+      send(code,false)
+    }
     send(code,true)
   }
   function lift(code, delay) {
@@ -63,6 +68,9 @@ export function sticks(canvas, ready, unlock, sensitivity, walkSensitivity,
     move(x,y)
   }
   function aim(now) {
+    // Stop a lost thumb before applying another frame of continuous turn.
+    if (active.size) checkCaptures()
+    if (!frame) return
     const dt=Math.max(0,Math.min(50,now-last))/1000
     last=now
     dx+=vx*dt
@@ -118,7 +126,10 @@ export function sticks(canvas, ready, unlock, sensitivity, walkSensitivity,
     const input=active.get(id)
     if (!input) return
     active.delete(id)
-    if (input.check) clearInterval(input.check)
+    if (!active.size) {
+      clearInterval(captureTimer)
+      captureTimer=0
+    }
     const {el,cap,code,start,pad}=input
     el.classList.remove('active')
     if (pad) {
@@ -134,18 +145,23 @@ export function sticks(canvas, ready, unlock, sensitivity, walkSensitivity,
     pending.clear()
     for (const code of down) send(code,false)
   }
-  // Touch identifiers and pointer IDs are different on some phones. The
-  // target of a Touch stays where that finger started, even after a drag.
-  // A second thumb on Aim or Fire must not keep Walk pressed, or vice versa.
-  function checkWalk(e) {
+  // A Touch keeps its starting target even after a drag. Check each
+  // control independently, including touches on its icons or pad surface.
+  // Touch identifiers need not match pointer IDs on the same phone.
+  function checkTouches(e) {
+    if (!active.size) return
+    const fingers=Array.from(e.touches)
     for (const [id,{el,touch}] of active) {
-      if (!touch||el.id!=='walk') continue
-      for (let i=0;i<e.touches.length;i++) if (el.contains(e.touches[i].target)) return
-      release(id)
+      if (touch&&!fingers.some(finger=>el.contains(finger.target))) release(id)
     }
   }
   for (const type of ['touchstart','touchend','touchcancel']) {
-    window.addEventListener(type,checkWalk,{capture:true,passive:true})
+    window.addEventListener(type,checkTouches,{capture:true,passive:true})
+  }
+  // If both streams lose the release, check browser capture ownership.
+  // One timer covers all held controls. Stationary thumbs never time out.
+  function checkCaptures() {
+    for (const [id,{el}] of active) if (!el.hasPointerCapture(id)) release(id)
   }
   // Capture can be interrupted by system gestures. Observe releases even
   // when they land outside the original button. Retire reused IDs first.
@@ -162,29 +178,21 @@ export function sticks(canvas, ready, unlock, sensitivity, walkSensitivity,
     el.onpointerdown=e=>{
       e.preventDefault()
       if (!ready()) return
-      for (const [id,input] of active) {
-        if (input.el!==el) continue
-        // A fresh press can always reclaim a stranded walk stick.
-        if (el.id!=='walk'&&el.hasPointerCapture(id)) return
-        release(id)
-      }
       unlock()
       const id=e.pointerId
       try {el.setPointerCapture(id)} catch {return} // already lifted
+      // A fresh press can reclaim this control without disturbing others.
+      for (const [other,input] of active) if (input.el===el) release(other)
       const cap=el.querySelector('.cap')
       const code=el.dataset.code || 'mouse'+el.dataset.mouse
       const input={el,cap,code,start:performance.now(),touch:e.pointerType==='touch'}
-      // If every end event is lost, check actual capture ownership while
-      // walking. A stationary thumb can stay down indefinitely.
-      if (input.touch&&el.id==='walk'&&el.hasPointerCapture(id)) {
-        input.check=setInterval(()=>{if(!el.hasPointerCapture(id))release(id)},150)
-      }
       const gain=el.id==='look'&&trackpadSensitivity()
       if (gain>0) {
         steer(el,0,0)
         input.pad={gain,startX:e.clientX,startY:e.clientY,x:0,y:0}
       }
       active.set(id,input)
+      if (!captureTimer) captureTimer=setInterval(checkCaptures,150)
       el.classList.add('active')
       if (cap) drag(e)
       else hold(code)

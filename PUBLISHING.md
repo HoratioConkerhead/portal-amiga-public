@@ -18,7 +18,7 @@ Esc on the touch layout or Options on desktop opens the browser options. Walk ad
 
 Default sensitivities are 50% Walk, 100% Trackpad and 40% Stick. Trackpad accepts 4–200% in 1% steps. At 100% it sends 2.5 relative mouse counts per CSS pixel. Older saved percentages are divided by 2.5 so each swipe produces the same movement. Reset sliders affects the two visible sliders only. Save and resume applies the settings. Tap outside to cancel.
 
-To check Walk on a phone, hold the stick forward while aiming with the other thumb. Lift either thumb first. The other control should keep working. Switching apps and returning should centre the stick and release movement. The browser tests also simulate missing release events and check that a fresh touch can immediately reverse direction.
+To check touch input on a phone, walk while aiming, then hold Crouch while turning with the right stick. Lift either thumb first. The other control should keep working. Switching apps and returning should centre both sticks, stop turning and release held buttons. The browser tests suppress release events for both sticks, the trackpad and all six action buttons. They also check that a quick second press fires again.
 
 The optional FPS indicator measures PUAE frames per second against the PAL target of 50. The game can redraw more slowly even at full emulation speed. Use F3 in the A1200’s 3D chambers for the in-game reading.
 

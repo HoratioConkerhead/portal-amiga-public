@@ -20,7 +20,7 @@ Choose **Start Amiga**, wait for the title, then press **Enter**. Click the pict
 
 On iPhone, [open the player in Safari](https://horatioconkerhead.github.io/portal-amiga-public/play/mobile.html) and choose **Share → Add to Home Screen**. Keep **Open as Web App** on if shown. Tap **Amiga Portal** to play without browser tabs.
 
-On a phone, turn to landscape. Move with the left stick and swipe anywhere on the **right half of the screen** to aim, including over the Amiga picture. You can swipe across buttons without activating them. Lift your thumb to hold the aim. Tap Blue or Orange to fire a portal. When carrying something, the buttons change to Nudge and Drop.
+On a phone, turn to landscape. Move with the left stick and swipe anywhere on the **right half of the screen** to aim, including over the Amiga picture. You can swipe across buttons without activating them. Lift your thumb to hold the aim. Tap Blue or Orange to fire a portal. When carrying something, the buttons change to Nudge and Drop. To release all controls without restarting the Amiga, tap **Esc → Resume**.
 
 Tap **Esc → Aim with** to choose **Trackpad** or **Stick**. Trackpad starts at 100% and adjusts from 4% to 200%. The new 100% feels like the old 250%. Saved settings keep their previous speed. Each mode remembers its own sensitivity when you tap **Save and resume**. Esc also has a keypad for loading codes. A paired DualShock 4 or other standard controller always uses its right stick to aim.
 

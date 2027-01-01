@@ -1,5 +1,15 @@
 import assert from 'node:assert/strict'
 
+// Install before the player so a test can independently suppress pointer
+// releases or both ways a phone can report that a finger has lifted.
+export function simulateMissedReleases(){
+  for(const name of ['pointerup','pointercancel','lostpointercapture','touchend','touchcancel']){
+    window.addEventListener(name,e=>{
+      if(window.drop==='all'||(window.drop==='pointer'&&!name.startsWith('touch')))e.stopImmediatePropagation()
+    },true)
+  }
+}
+
 // Use real captured pointers at fixed CSS coordinates, independently of the
 // phone layout and how frequently PUAE samples a mouse.
 export async function testTrackpad(browser,base){
@@ -13,15 +23,9 @@ export async function testTrackpad(browser,base){
       <button id="walk" class="stick" style="left:20px"><span class="cap"></span></button>
       <button id="look" class="stick" style="left:300px"><span class="cap"></span></button>
       <canvas></canvas>`}))
+    await page.addInitScript(simulateMissedReleases)
     await page.goto(base+'pad-test')
     await page.evaluate(async()=>{
-      // Reproduce a mobile browser losing the end of a gesture. Suppress
-      // these events before any of the player's own capture handlers.
-      for(const name of ['pointerup','pointercancel','lostpointercapture','touchend','touchcancel']){
-        window.addEventListener(name,e=>{
-          if(window.drop==='all'||(window.drop==='pointer'&&!name.startsWith('touch')))e.stopImmediatePropagation()
-        },true)
-      }
       window.addEventListener('pointerdown',e=>{window.lastPointer=e.pointerId},true)
       const {sticks}=await import('./play/sticks.js')
       const canvas=document.querySelector('canvas')

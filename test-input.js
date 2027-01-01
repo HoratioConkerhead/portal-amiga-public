@@ -1,4 +1,94 @@
 import assert from 'node:assert/strict'
+import {simulateMissedReleases} from './test-trackpad.js'
+
+async function testHoldRecovery(page,touch){
+  const point=async (name,id=1)=>{
+    const r=await page.locator('#'+name).boundingBox()
+    return {id,x:r.x+r.width/2,y:r.y+r.height/2}
+  }
+  const start=drop=>page.evaluate(value=>{window.drop=value;events.length=0},drop)
+  const log=()=>page.evaluate(()=>events)
+  const idle=()=>page.waitForFunction(()=>!document.querySelector('#game button.active'),null,{timeout:1600})
+  const fire=await point('primary',2)
+  const pad={id:1,x:530,y:195}
+
+  // Walk has its own tests. Check the pad's full-screen child and a held
+  // mouse button together. Only the lifted finger should be released.
+  await start('pointer')
+  await touch('touchStart',pad)
+  await touch('touchStart',pad,fire)
+  await page.evaluate(()=>{
+    const end=new Event('touchend',{bubbles:true})
+    Object.defineProperty(end,'touches',{value:[{target:document.querySelector('#aim-surface')}]})
+    document.querySelector('#primary').dispatchEvent(end)
+  })
+  assert(await page.isVisible('#look.active'))
+  assert(!await page.isVisible('#primary.active'))
+  await touch('touchMove',{...pad,x:542},fire)
+  await page.waitForFunction(()=>events.includes('mousemove:30'))
+  await touch('touchEnd')
+  await idle()
+  await page.waitForFunction(()=>events.includes('mouseup:0'))
+  assert.deepEqual((await log()).sort(),['mousedown:0','mousemove:30','mouseup:0'])
+  assert.equal(await page.evaluate(()=>document.querySelector('#look').style.getPropertyValue('--finger-x')),'')
+
+  // Even with all five end events missing, a stationary hold survives
+  // several checks, then each input sends exactly one matching release.
+  for(const [a,b,kind,left,right] of [
+    ['enter','pick','key','Enter','KeyE'],['jump','duck','key','Space','ControlLeft'],
+    ['primary','secondary','mouse',0,2]
+  ]){
+    await start('all')
+    const first=await point(a)
+    await touch('touchStart',first)
+    await touch('touchStart',first,await point(b,2))
+    await page.waitForTimeout(350)
+    const downs=[kind+'down:'+left,kind+'down:'+right]
+    assert.deepEqual(await log(),downs)
+    await touch('touchEnd')
+    await idle()
+    await page.waitForFunction(()=>events.length>=4)
+    assert.deepEqual((await log()).sort(),[...downs,kind+'up:'+left,kind+'up:'+right].sort())
+  }
+
+  // A quick second press on a stranded fire button must be a new click.
+  await start('all')
+  await touch('touchStart',fire)
+  await touch('touchEnd')
+  await touch('touchStart',{...fire,id:3})
+  await touch('touchEnd')
+  await idle()
+  await page.waitForFunction(()=>events.length>=4)
+  assert.deepEqual(await log(),['mousedown:0','mouseup:0','mousedown:0','mouseup:0'])
+
+  for(const mode of ['trackpad','stick']){
+    if(mode==='stick'){
+      await start(null)
+      await page.tap('#escape')
+      await page.tap('[data-aim=stick]')
+      await page.tap('#resume')
+    }
+    await start('all')
+    const origin=mode==='stick'?await point('look'):pad
+    await touch('touchStart',origin)
+    await touch('touchMove',{...origin,x:origin.x+24})
+    await page.waitForFunction(()=>events.some(e=>e.startsWith('mousemove:')))
+    await touch('touchCancel')
+    await idle()
+    const stopped=await log()
+    await page.waitForTimeout(200)
+    assert.deepEqual(await log(),stopped,'Mouse kept moving after '+mode+' cancellation')
+    assert.deepEqual(await page.evaluate(()=>{
+      const look=document.querySelector('#look')
+      return [look.querySelector('.cap').style.transform,look.style.getPropertyValue('--finger-x'),look.style.getPropertyValue('--finger-y')]
+    }),['','',''])
+  }
+  await start(null)
+  await page.tap('#escape')
+  await page.tap('[data-aim=trackpad]')
+  await page.tap('#resume')
+  console.log('Passed interrupted trackpad, aim stick, all six hold buttons and quick re-press')
+}
 
 async function testAimSurface(page,touch){
   // Test the rendered targets, including on tablets where the monitor is
@@ -79,6 +169,7 @@ export async function testInput(browser,base){
   p.on('console',msg=>{if(msg.type()==='error')console.log(msg.text().slice(0,140))})
   p.setDefaultTimeout(6500)
   try{
+    await p.addInitScript(simulateMissedReleases)
     await p.addInitScript(()=>{
       const ram=new Uint8Array(0x60000)
       const word=(address,value)=>new DataView(ram.buffer).setUint16(address,value)
@@ -159,6 +250,7 @@ export async function testInput(browser,base){
     await p.waitForFunction(()=>document.querySelector('#primary .name').textContent==='Nudge')
     assert.equal(await p.textContent('#secondary .name'),'Drop')
     assert.equal(await p.locator('#right .locked').count(),0)
+    await testHoldRecovery(p,touch)
     await p.evaluate(()=>{setWord(0x4069a,0);setWord(0x40b52,1)})
     await p.waitForSelector('#primary:not(.locked) + #secondary.locked')
     await p.evaluate(()=>setWord(0x4115e,1))
