@@ -1,0 +1,60 @@
+import { createHash } from 'node:crypto'
+import { execFileSync } from 'node:child_process'
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { unzipSync } from 'fflate'
+import assert from 'node:assert/strict'
+
+const [release, tag, core = 'vendor/puae-wasm.data'] = process.argv.slice(2)
+assert.match(tag, /^v\d+(?:\.\d+)+(?:-[a-zA-Z0-9.-]+)?$/)
+const sha = data => createHash('sha256').update(data).digest('hex')
+const sums = readFileSync(join(release, 'SHA256SUMS.txt'), 'utf8').trim().split(/\r?\n/)
+const site = 'dist/site'
+const player = site + '/play'
+mkdirSync(player, { recursive: true })
+
+// No archive-provided path is written to the site.
+for (const model of ['A500', 'A1200']) {
+  const file = `Portal-Amiga-${model}-${tag}.zip`
+  const zip = readFileSync(join(release, file))
+  assert(sums.includes(sha(zip) + '  ' + file), 'Checksum mismatch for ' + file)
+  const disks = unzipSync(zip, { filter(entry) {
+    assert.equal(entry.originalSize, 901120, 'Expected 880 KiB ADF')
+    return true
+  } })
+  assert.equal(Object.keys(disks).length, 3)
+  for (let n = 1; n <= 3; n++) {
+    const name = `Portal-${model}-${tag}-Disk-${n}.adf`
+    const disk = disks[name]
+    assert.equal(disk?.length, 901120, 'Missing or invalid ' + name)
+    if (n === 1) {
+      const boot = Buffer.from(disk.subarray(0, 1024))
+      assert.equal(boot.toString('ascii', 0, 3), 'DOS')
+      let sum = 0
+      for (let i = 0; i < 1024; i += 4) {
+        sum += boot.readUInt32BE(i)
+        if (sum > 0xffffffff) sum -= 0xffffffff
+      }
+      assert.equal(sum, 0xffffffff, 'Bad boot checksum')
+    }
+    writeFileSync(join(player, name), disk)
+    console.log(sha(disk), name)
+  }
+}
+
+// Non-threaded PUAE runs on Pages without cross-origin isolation headers.
+assert.equal(sha(readFileSync(core)), '8ee68dd22290f0de6d889669c2ffc4d5711513288a96acbe62413a2334c2053b')
+const files = ['puae_libretro.js', 'puae_libretro.wasm', 'license.txt']
+if (process.platform === 'win32') {
+  execFileSync('tar', ['-xf', core, '-C', player, ...files])
+} else {
+  execFileSync('7z', ['x', '-y', '-o' + player, core, ...files])
+}
+for (const file of ['monitor.webp','player.js','touch.js','style.css','crt.glsl']) {
+  cpSync('play/' + file, player + '/' + file)
+}
+for (const file of ['index.html','play/index.html']) {
+  const html = readFileSync(file, 'utf8').replaceAll('v0.5', tag)
+  writeFileSync(join(site,file), html)
+}
+for (const model of ['a500','a1200']) cpSync('img/portal-'+model+'.jpg', site+'/img/portal-'+model+'.jpg')

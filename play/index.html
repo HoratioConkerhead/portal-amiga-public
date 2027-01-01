@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080f16">
+  <title>Play Portal on the Amiga · v0.5</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="puae_libretro.js"></script>
+  <script type="module" src="player.js"></script>
+</head>
+<body>
+  <header>
+    <a href="../">‹ &nbsp;Showcases &amp; disks</a>
+    <nav aria-label="Amiga model">
+      <a href="?model=A500">A500</a><a href="?model=A1200">A1200</a>
+    </nav>
+    <span id="version">v0.5</span>
+  </header>
+  <main id="player">
+    <div id="stage">
+      <div id="monitor">
+        <div id="glass">
+          <canvas tabindex="0" aria-label="Amiga display"></canvas>
+          <div id="welcome">
+            <small id="spec"></small>
+            <h1>PORTAL</h1>
+            <button id="boot">▶ &nbsp;Start Amiga</button>
+            <p id="progress" role="status">Three floppies · AROS Kickstart</p>
+          </div>
+        </div>
+        <img src="monitor.webp" alt="" draggable="false">
+      </div>
+    </div>
+    <div id="tools">
+      <div id="disks" aria-label="Disk in DF0">
+        <b>DF0:</b>
+        <button disabled aria-pressed="true">Disk 1</button>
+        <button disabled>Disk 2</button>
+        <button disabled>Disk 3</button>
+      </div>
+      <div>
+        <button id="sound" disabled aria-pressed="true">Sound</button>
+        <button id="crt" aria-pressed="true">CRT</button>
+        <button id="touch" aria-pressed="false">Touch</button>
+        <button id="full" aria-label="Full screen">⛶</button>
+      </div>
+    </div>
+    <div id="pad">
+      <div id="move" aria-label="Drag to move"><i></i></div>
+      <div id="actions">
+        <button data-key="Enter">Enter</button><button data-key="Escape">Esc</button>
+        <button data-key="Space">Jump</button><button data-key="KeyE">Use</button>
+        <button data-mouse="0">Blue</button><button data-mouse="2">Orange</button>
+        <button data-key="KeyR">Retry</button><button id="keys">Keys</button>
+      </div>
+      <div id="extra" hidden></div>
+    </div>
+    <p id="hint" role="status"></p>
+  </main>
+  <section>
+    <h2>Playing on the <span id="machine"></span></h2>
+    <p><strong>Enter</strong> starts Chamber 00 at the title. Click the screen to capture the mouse. Press <strong>Esc</strong> to release it, then Esc again if needed to pause. Move with <strong>WASD</strong>, jump with <strong>Space</strong> and use <strong>E</strong> to carry a cube. Fire with the left and right mouse buttons.</p>
+    <p><strong>Touch</strong> gives you a movement stick. Drag on the display to aim. Tap Keys for checkpoint codes and menu shortcuts. Try landscape for two thumbs.</p>
+    <p>After Chamber 19, insert Disk 2 for the side-scroller or keep Disk 1 in and click for the 3D escape. Swap only when prompted. Changing machines or reloading ends your session. Save a checkpoint code with <strong>Esc</strong> then <strong>S</strong>.</p>
+    <p>The browser uses expanded memory (2 MB Chip + 8 MB Fast) for the free AROS firmware. <a href="../">Download the original disks</a> to try stock hardware.</p>
+  </section>
+  <footer>Unofficial fan project · Original Portal by Valve ·
+    <a href="https://github.com/EmulatorJS/libretro-uae">PUAE</a> /
+    <a href="https://github.com/EmulatorJS/RetroArch/tree/d907a12">RetroArch</a> /
+    <a href="license.txt">GPL</a> ·
+    <a href="https://github.com/HoratioConkerhead/portal-amiga-public#browser-player">Source and credits</a>
+  </footer>
+</body>
+</html>

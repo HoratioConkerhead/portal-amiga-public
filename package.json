@@ -1,0 +1,14 @@
+{
+  "name": "portal-amiga-public",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.js",
+    "test": "node smoke.js"
+  },
+  "devDependencies": {
+    "fflate": "0.8.2",
+    "playwright-core": "1.66.1",
+    "pngjs": "7.0.0"
+  }
+}

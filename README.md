@@ -10,6 +10,18 @@ What if Portal had come out in 1987? Play from the radio in Chamber 00 to the cr
 
 Each ZIP contains three ADF disk images. Both films show emulated hardware and include ending spoilers. [View the showcases](https://horatioconkerhead.github.io/portal-amiga-public/) or [check the release notes and SHA-256 checksums](https://github.com/HoratioConkerhead/portal-amiga-public/releases/tag/v0.5).
 
+## Browser player
+
+[Start the A500](https://horatioconkerhead.github.io/portal-amiga-public/play/?model=A500) · [Start the A1200](https://horatioconkerhead.github.io/portal-amiga-public/play/?model=A1200)
+
+The browser runs the same three ADFs per model. PUAE uses free AROS firmware with 2 MB Chip and 8 MB Fast RAM in both web profiles. The stock specifications above describe the downloadable builds. No commercial ROM is included.
+
+Choose Start Amiga, wait for the title, then press Enter. Click the picture to capture the mouse. Esc releases it. Select a disk in the DF0: bar only at a prompt. Toggle CRT to fill more of the display. Changing machines or closing the tab loses session slots, so write down a checkpoint code.
+
+On touchscreens, steer with the left stick and drag on the picture to aim. The two coloured buttons fire portals. Keys opens a small keypad for loading codes. Landscape works best. Mobile controls are experimental.
+
+[How the site is tested and deployed](PUBLISHING.md) · [Emulator source and credits](PUBLISHING.md#components)
+
 ## Playing the game
 
 1. Unzip the set for your Amiga. In an emulator, select PAL and one normal-speed floppy drive. The tested configurations use Kickstart 1.3 on the A500 and 3.0 on the A1200. Supply your own ROM.

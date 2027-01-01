@@ -1,0 +1,20 @@
+name: Publish a new disk set
+
+on:
+  release:
+    types: [published]
+
+# Pages accepts deployments from main. Run the current player against the new
+# release even when the tag points to a different revision of the site.
+permissions:
+  actions: write
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Start the Pages checks on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main -f "tag=$TAG"

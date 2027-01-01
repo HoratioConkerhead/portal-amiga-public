@@ -1,0 +1,83 @@
+* { box-sizing:border-box }
+:root { color-scheme:dark; background:#080f16; color:#edf4fa; font:16px/1.55 system-ui,sans-serif; --accent:#55deee }
+body { margin:auto; max-width:1440px }
+body.aga { --accent:#ffb154 }
+a { color:inherit; text-underline-offset:.23em }
+header, #tools, #tools div, nav, #welcome { display:flex; align-items:center; justify-content:space-between; gap:.45rem }
+header, #tools, section, footer { padding:12px 3% }
+header { display:grid; grid-template-columns:1fr auto 1fr }
+header a { text-decoration:none }
+header > a, #version, b, small { font:600 .84rem/1.3 ui-monospace,monospace }
+#version { text-align:right; color:var(--accent) }
+button, nav a { background:#142330; border:1px solid #344651; border-radius:5px; padding:10px 16px;
+  color:inherit; font:650 14px/1.3 system-ui,sans-serif; cursor:pointer; touch-action:manipulation }
+nav a { padding:9px 24px }
+button:disabled { cursor:default; opacity:.6 }
+button:hover:enabled, nav a:hover { border-color:white }
+button:focus-visible, a:focus-visible { outline:2px solid white; outline-offset:3px }
+nav [aria-current], #boot, #disks [aria-pressed=true], #actions .held, #extra .held { background:var(--accent); border-color:transparent; color:#061018 }
+#tools > div + div [aria-pressed=true] { color:var(--accent) }
+main { background:#080f16 }
+#stage { display:grid; place-items:center; overflow:hidden; background:#03070a; position:relative }
+#monitor { width:min(100%, 135svh); aspect-ratio:16/9; position:relative; user-select:none; container-type:inline-size }
+#monitor img { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+#glass { position:absolute; left:24.27%; top:13.98%; width:51.41%; height:68.34%; overflow:hidden }
+canvas, #welcome { position:absolute; inset:0; width:100% !important; height:100% !important; outline:0; touch-action:none }
+#welcome { flex-direction:column; justify-content:center; text-align:center; gap:1.4cqw;
+  background:repeating-linear-gradient(#00162455 0 1px,transparent 1px 3px),radial-gradient(#193449,#01121f 78%) }
+#welcome small, #progress { font:600 1.27cqw/1.4 ui-monospace,monospace; color:var(--accent); letter-spacing:.08em }
+h1 { margin:0 0 1.8cqw; font:900 8cqw/1 system-ui,sans-serif; letter-spacing:.055em; text-shadow:0 0 1.5cqw #79e2ff59 }
+#boot { font-size:1.65cqw; padding:1cqw 2cqw }
+#progress { margin:0; font-size:1.1cqw; letter-spacing:0; color:#d2e2ed; max-width:85% }
+#hint { text-align:center; margin:0; padding:0 12px 12px; color:#c1d5e3; font-size:.92rem }
+section, footer { border-top:1px solid #283947; color:#b9cad7 }
+section p { max-width:85ch }
+strong, h2 { color:white }
+h2 { font-size:1.3rem; margin:.4rem 0 }
+footer { font-size:.85rem; padding-bottom:2rem }
+#player:fullscreen { display:flex; flex-direction:column; justify-content:center }
+#player:fullscreen #monitor { width:min(100%,154svh) }
+#player.flat #monitor { width:min(100%,100svh); aspect-ratio:5/4 }
+.flat #monitor img, #pad, [hidden], #welcome[hidden] { display:none }
+.flat #glass { inset:0; width:100%; height:100% }
+.touch #pad { display:flex; align-items:center; justify-content:space-around; margin:6px auto 12px; max-width:510px }
+#pad, #pad button { user-select:none; touch-action:none; -webkit-touch-callout:none }
+#move { width:clamp(110px,34vw,144px); aspect-ratio:1; border:2px solid #456074; border-radius:50%; display:grid; place-items:center;
+  background:linear-gradient(90deg,transparent 49%,#344651 50%,transparent 51%),linear-gradient(transparent 49%,#344651 50%,transparent 51%),#142330 }
+#move i { width:42%; aspect-ratio:1; border-radius:50%; background:#344e60; border:1px solid #a3bcce }
+#actions, #extra:not([hidden]) { display:grid; grid-template-columns:repeat(2,1fr); gap:5px }
+#pad button { padding:11px 6px; min-width:72px }
+[data-mouse="0"] { color:#55deee }
+[data-mouse="2"] { color:#ffb154 }
+#extra:not([hidden]) { position:absolute; z-index:3; left:2%; grid-template-columns:repeat(3,1fr); padding:6px; background:#080f16; border-radius:6px }
+#extra button { min-width:40px }
+@media(max-width:830px) {
+  #tools { flex-wrap:wrap; justify-content:center }
+  #tools button { padding:10px 11px }
+  header { grid-template-columns:auto auto; padding:10px }
+  #version { display:none }
+  header > a { font-size:.75rem }
+  nav a { padding:9px 13px }
+  #monitor, #player:fullscreen #monitor { width:167%; flex-shrink:0 }
+  #welcome small, #progress { font-size:max(11px,1.27cqw) }
+  #boot { font-size:max(15px,1.65cqw); min-height:44px }
+  #welcome { gap:max(10px,1.4cqw) }
+  #stage { display:flex; justify-content:center }
+  #hint { font-size:.8rem }
+}
+@media(orientation:landscape) and (max-height:560px) {
+  .touch #monitor, #player.touch:fullscreen #monitor { width:min(196svh,122vw) }
+  .touch #stage { height:76svh; display:flex; align-items:center; justify-content:center }
+  .touch #monitor { flex-shrink:0 }
+  #player.touch.flat #monitor { width:95svh }
+  .touch #pad { margin:0 }
+  .touch #actions, .touch #move { position:absolute; top:38svh; transform:translateY(-50%); z-index:1 }
+  .touch #actions { right:1vw }
+  .touch #move { left:1vw; width:17vw }
+  .touch #pad button { padding:10px 3px; min-width:8vw; font-size:12px }
+  .touch #extra { top:1vh; grid-template-columns:repeat(4,1fr) }
+  .touch #tools { padding:5px 0 }
+  .touch #tools button { padding:8px }
+  .touch #hint { display:none }
+  main { position:relative }
+}
