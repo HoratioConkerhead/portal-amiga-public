@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="style.css?v=7">
 <link rel="stylesheet" href="desktop.css?v=1">
 <script defer src="puae_libretro.js?v=2"></script>
-<script type="module" src="player.js?v=8"></script>
+<script type="module" src="player.js?v=9"></script>
 <body>
 <script>
 // Pick a layout before the first paint, including on touch-enabled PCs.
@@ -124,8 +124,8 @@ document.body.classList.add(touchLayout==='touch'||(touchLayout!=='desktop'&&coa
  <div id="aim-control">
   <div><label for="walk-sensitivity">Walk sensitivity</label><output for="walk-sensitivity">50%</output>
    <input type="range" id="walk-sensitivity" min="25" max="150" step="5" value="50"></div>
-  <div><label for="trackpad-sensitivity">Trackpad sensitivity</label><output for="trackpad-sensitivity">250%</output>
-   <input type="range" id="trackpad-sensitivity" min="10" max="500" step="5" value="250"></div>
+  <div><label for="trackpad-sensitivity">Trackpad sensitivity</label><output for="trackpad-sensitivity">100%</output>
+   <input type="range" id="trackpad-sensitivity" min="4" max="200" step="1" value="100"></div>
   <div hidden><label for="sensitivity">Stick sensitivity</label><output for="sensitivity">40%</output>
    <input type="range" id="sensitivity" min="10" max="250" step="5" value="40"></div>
  </div>

@@ -15,6 +15,14 @@ export async function testTrackpad(browser,base){
       <canvas></canvas>`}))
     await page.goto(base+'pad-test')
     await page.evaluate(async()=>{
+      // Reproduce a mobile browser losing the end of a gesture. Suppress
+      // these events before any of the player's own capture handlers.
+      for(const name of ['pointerup','pointercancel','lostpointercapture','touchend','touchcancel']){
+        window.addEventListener(name,e=>{
+          if(window.drop==='all'||(window.drop==='pointer'&&!name.startsWith('touch')))e.stopImmediatePropagation()
+        },true)
+      }
+      window.addEventListener('pointerdown',e=>{window.lastPointer=e.pointerId},true)
       const {sticks}=await import('./play/sticks.js')
       const canvas=document.querySelector('canvas')
       window.gain=.25
@@ -110,7 +118,81 @@ export async function testTrackpad(browser,base){
     assert(released[0]>sweep[0])
     await page.waitForTimeout(100)
     assert.deepEqual(await motion(),released)
+    await testWalkRecovery(page,touch)
     assert.deepEqual(errors,[])
     console.log('Passed trackpad precision, sensitivity, re-touch, cancellation, walking and stick fallback')
   }finally{await page.close()}
+}
+
+async function testWalkRecovery(page,touch){
+  const forward={id:1,x:80,y:64},back={id:2,x:80,y:136}
+  const state=()=>page.evaluate(()=>({
+    cap:document.querySelector('#walk .cap').style.transform,
+    active:document.querySelector('#walk').classList.contains('active'),
+    held:input.touching(),keys
+  }))
+  const clear=drop=>page.evaluate(drop=>{window.drop=drop;window.keys=[]},drop)
+  const idle={cap:'',active:false,held:false,keys:['keydown:KeyW','keyup:KeyW']}
+
+  // The native touch list can still report a lift when pointer events stop.
+  for (const end of ['touchEnd','touchCancel']){
+    await clear('pointer')
+    await touch('touchStart',forward)
+    assert((await state()).cap)
+    await touch(end)
+    assert.deepEqual(await state(),idle,'Missing pointer release left the walk stick stuck')
+  }
+
+  // If neither event stream ends, poll genuine ownership, never touch age.
+  await clear('all')
+  await touch('touchStart',forward)
+  await page.waitForTimeout(500)
+  assert.deepEqual((await state()).keys,['keydown:KeyW'])
+  await touch('touchEnd')
+  await page.waitForFunction(()=>!input.touching(),null,{timeout:1500})
+  assert.deepEqual(await state(),idle)
+
+  // Even if every release event disappears, a fresh thumb owns the stick.
+  await clear('all')
+  await touch('touchStart',forward)
+  await touch('touchEnd')
+  await page.evaluate(()=>window.drop=null)
+  await touch('touchStart',back)
+  assert.deepEqual((await state()).keys,[...idle.keys,'keydown:KeyS'])
+  await touch('touchEnd')
+  assert.deepEqual(await state(),{...idle,keys:[...idle.keys,'keydown:KeyS','keyup:KeyS']})
+
+  // Drop one thumb at a time. Only the control still held stays active.
+  const liftOne=(released,held)=>page.evaluate(([released,held])=>{
+    const end=new Event('touchend',{bubbles:true})
+    Object.defineProperty(end,'touches',{value:[{target:document.querySelector(held+' .cap')}]})
+    document.querySelector(released).dispatchEvent(end)
+  },[released,held])
+  await clear(null)
+  await touch('touchStart',forward)
+  await liftOne('#look','#walk')
+  assert.deepEqual((await state()).keys,['keydown:KeyW'])
+  await touch('touchEnd')
+  assert.deepEqual(await state(),idle)
+  await clear(null)
+  await touch('touchStart',forward)
+  await touch('touchStart',forward,{id:3,x:360,y:100})
+  await liftOne('#walk','#look')
+  assert.deepEqual(await state(),{...idle,held:true})
+  assert(await page.isVisible('#look.active'))
+  await touch('touchEnd')
+  assert.deepEqual(await state(),idle)
+
+  // An up outside the button, or the PWA going away, ends movement too.
+  for(const event of ['pointerup','pointercancel','pagehide']){
+    await clear(null)
+    await touch('touchStart',forward)
+    await page.evaluate(type=>{
+      if(type==='pagehide')window.dispatchEvent(new Event(type))
+      else document.body.dispatchEvent(new PointerEvent(type,{pointerId:lastPointer,pointerType:'touch',bubbles:true}))
+    },event)
+    assert.deepEqual(await state(),idle,event)
+    await touch('touchEnd')
+  }
+  console.log('Passed walk release, missed end, fresh touch, outside release and page hide')
 }

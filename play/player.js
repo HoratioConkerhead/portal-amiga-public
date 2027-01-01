@@ -1,5 +1,5 @@
 import {bootAmiga} from './amiga.js?v=3'
-import {sticks} from './sticks.js?v=5'
+import {sticks} from './sticks.js?v=6'
 import {monitor} from './status.js?v=4'
 import {gamepad} from './gamepad.js'
 import {cacheRoom} from './room.js'
@@ -20,14 +20,19 @@ const portrait=matchMedia('(orientation:portrait)')
 const rotate=()=>!desktop&&portrait.matches
 let core, running=false, paused=false, sound=true, timer, mouseClock
 const aim=$('#sensitivity'),walk=$('#walk-sensitivity'),pad=$('#trackpad-sensitivity')
-const sliders=new Map([[aim,'amiga.touch.aim.v1'],[walk,'amiga.touch.walk.v1'],[pad,'amiga.touch.trackpad.v1']])
+// A 100% swipe now sends 2.5 mouse counts per CSS pixel, the old 250%.
+const padScale=2.5
+const sliders=new Map([[aim,'amiga.touch.aim.v1'],[walk,'amiga.touch.walk.v1'],[pad,'amiga.touch.trackpad.v2']])
 const modeKey='amiga.touch.look.v1',fpsKey='amiga.touch.fps.v1'
 const saved=new Map()
 let mode=desktop?'stick':'trackpad',draftMode=mode,showFPS=false
 for(const [slider,key] of sliders){
   let value=Number(slider.defaultValue)
   try{
-    const stored=Number(localStorage.getItem(key))
+    const raw=localStorage.getItem(key)
+    const stored=slider===pad&&raw===null
+      ? Number(localStorage.getItem('amiga.touch.trackpad.v1'))/padScale
+      : Number(raw)
     if(stored>=Number(slider.min)&&stored<=Number(slider.max)&&stored%Number(slider.step)===0)value=stored
   }catch{}
   saved.set(slider,value)
@@ -40,7 +45,7 @@ if(compare)showFPS=true
 const ready=()=>running&&!paused&&!document.body.classList.contains('tuning')
 // A physical controller always uses the stick curve, even in touch trackpad mode.
 const input=sticks(canvas,ready,unlock,()=>saved.get(aim)/100,()=>saved.get(walk),
-  ()=>mode==='trackpad'?saved.get(pad)/100:0,()=>mouseClock())
+  ()=>mode==='trackpad'?saved.get(pad)*padScale/100:0,()=>mouseClock())
 function showAimControl(){
   const trackpad=mode==='trackpad'
   $('#look').classList.toggle('trackpad',trackpad)

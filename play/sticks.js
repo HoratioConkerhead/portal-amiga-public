@@ -118,6 +118,7 @@ export function sticks(canvas, ready, unlock, sensitivity, walkSensitivity,
     const input=active.get(id)
     if (!input) return
     active.delete(id)
+    if (input.check) clearInterval(input.check)
     const {el,cap,code,start,pad}=input
     el.classList.remove('active')
     if (pad) {
@@ -133,36 +134,69 @@ export function sticks(canvas, ready, unlock, sensitivity, walkSensitivity,
     pending.clear()
     for (const code of down) send(code,false)
   }
+  // Touch identifiers and pointer IDs are different on some phones. The
+  // target of a Touch stays where that finger started, even after a drag.
+  // A second thumb on Aim or Fire must not keep Walk pressed, or vice versa.
+  function checkWalk(e) {
+    for (const [id,{el,touch}] of active) {
+      if (!touch||el.id!=='walk') continue
+      for (let i=0;i<e.touches.length;i++) if (el.contains(e.touches[i].target)) return
+      release(id)
+    }
+  }
+  for (const type of ['touchstart','touchend','touchcancel']) {
+    window.addEventListener(type,checkWalk,{capture:true,passive:true})
+  }
+  // Capture can be interrupted by system gestures. Observe releases even
+  // when they land outside the original button. Retire reused IDs first.
+  window.addEventListener('pointerdown',e=>release(e.pointerId),true)
+  window.addEventListener('pointerup',e=>{
+    if (active.get(e.pointerId)?.pad) drag(e)
+    release(e.pointerId)
+  },true)
+  window.addEventListener('pointercancel',e=>release(e.pointerId),true)
   for (const el of document.querySelectorAll('.stick,[data-code],[data-mouse]')) {
     // Pointer handlers own these touches. Otherwise Chrome's fling gesture
     // can swallow the next tap on a normal button such as Options.
     el.addEventListener('touchstart',e=>e.preventDefault(),{passive:false})
     el.onpointerdown=e=>{
       e.preventDefault()
-      if (!ready()||[...active.values()].some(input=>input.el===el)) return
+      if (!ready()) return
+      for (const [id,input] of active) {
+        if (input.el!==el) continue
+        // A fresh press can always reclaim a stranded walk stick.
+        if (el.id!=='walk'&&el.hasPointerCapture(id)) return
+        release(id)
+      }
       unlock()
-      el.setPointerCapture(e.pointerId)
+      const id=e.pointerId
+      try {el.setPointerCapture(id)} catch {return} // already lifted
       const cap=el.querySelector('.cap')
       const code=el.dataset.code || 'mouse'+el.dataset.mouse
-      const input={el,cap,code,start:performance.now()}
+      const input={el,cap,code,start:performance.now(),touch:e.pointerType==='touch'}
+      // If every end event is lost, check actual capture ownership while
+      // walking. A stationary thumb can stay down indefinitely.
+      if (input.touch&&el.id==='walk'&&el.hasPointerCapture(id)) {
+        input.check=setInterval(()=>{if(!el.hasPointerCapture(id))release(id)},150)
+      }
       const gain=el.id==='look'&&trackpadSensitivity()
       if (gain>0) {
         steer(el,0,0)
         input.pad={gain,startX:e.clientX,startY:e.clientY,x:0,y:0}
       }
-      active.set(e.pointerId,input)
+      active.set(id,input)
       el.classList.add('active')
       if (cap) drag(e)
       else hold(code)
     }
     el.onpointermove=drag
-    el.onpointerup=e=>{
-      if (active.get(e.pointerId)?.pad) drag(e)
-      release(e.pointerId)
+    el.onlostpointercapture=e=>{
+      if (e.target===el&&active.get(e.pointerId)?.el===el&&!el.hasPointerCapture(e.pointerId))
+        release(e.pointerId)
     }
-    el.onpointercancel=el.onlostpointercapture=e=>release(e.pointerId)
   }
   window.addEventListener('blur',reset)
+  window.addEventListener('pagehide',reset)
   document.addEventListener('visibilitychange',reset)
   return {reset,pulse,steer,hold,lift,touching:()=>active.size>0}
 }

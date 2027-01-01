@@ -22,7 +22,7 @@ On iPhone, [open the player in Safari](https://horatioconkerhead.github.io/porta
 
 On a phone, turn to landscape. Move with the left stick and swipe anywhere on the **right half of the screen** to aim, including over the Amiga picture. You can swipe across buttons without activating them. Lift your thumb to hold the aim. Tap Blue or Orange to fire a portal. When carrying something, the buttons change to Nudge and Drop.
 
-Tap **Esc → Aim with** to choose **Trackpad** or **Stick**. Trackpad starts at 250% and adjusts from 10% to 500%. Each mode remembers its own sensitivity when you tap **Save and resume**. Esc also has a keypad for loading codes. A paired DualShock 4 or other standard controller always uses its right stick to aim.
+Tap **Esc → Aim with** to choose **Trackpad** or **Stick**. Trackpad starts at 100% and adjusts from 4% to 200%. The new 100% feels like the old 250%. Saved settings keep their previous speed. Each mode remembers its own sensitivity when you tap **Save and resume**. Esc also has a keypad for loading codes. A paired DualShock 4 or other standard controller always uses its right stick to aim.
 
 **Options → FPS** shows the emulator’s PAL frame rate. The game can draw fewer frames even at full emulation speed. On the A1200, F3 shows the game’s own frame rate in 3D chambers. If the emulator struggles, open Display and turn off **Bezel** to keep the CRT effect. The main **CRT** button switches off both for a full-height 4:3 picture.
 
