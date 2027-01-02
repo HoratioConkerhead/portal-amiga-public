@@ -14,7 +14,7 @@
 <meta name="version" content="v0.52">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/amiga-portal-32.png">
 <link rel="icon" type="image/png" sizes="48x48" href="icons/amiga-portal-48.png">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 <link rel="stylesheet" href="desktop.css?v=3">
 <script defer src="puae_libretro.js?v=2"></script>
 <script type="module" src="player.js?web=__WEB_BUILD__"></script>
@@ -85,15 +85,23 @@ document.body.classList.add(touchLayout==='touch'||(touchLayout!=='desktop'&&coa
     <span id="spec"></span>
     <h1>PORTAL</h1>
     <p class="intro">A fan-made demake of Portal for the<br> stock Amiga 500 and Amiga 1200.</p>
-    <button id="boot">Start Amiga</button>
-    <p id="progress" role="status">AROS Kickstart · Three disks</p>
-    <button id="saved-games" aria-haspopup="dialog" hidden>Checkpoints on this device</button>
+    <div class="launch">
+     <button id="boot">Play</button>
+     <button id="saved-games" aria-haspopup="dialog" hidden>Checkpoints<span> on this device</span></button>
+    </div>
+    <p id="title-tip" data-level-list>At the title screen, <span class="desktop-only">press</span><span class="touch-only">tap</span> <span class="start-key"><b>Enter</b> to start or </span><b><span class="touch-only">Keys → </span>F1</b> to select a level.</p>
+    <p id="progress" role="status"><span>AROS Kickstart · Three disks</span></p>
     <nav class="project-links" aria-label="About the project">
      <a href="https://www.youtube.com/watch?v=NUX2wzsH-o4&amp;list=PLE7UmIk9U_nM" target="_blank" rel="noopener noreferrer">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9l5 3-5 3z" fill="currentColor" stroke="none"/></svg>YouTube playlist</a>
      <a href="https://horatioconkerhead.github.io/portal-amiga-public/" target="_blank" rel="noopener noreferrer">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5M14 3h7v7m0-7L10 14"/></svg>Project page</a>
     </nav>
+    <button class="install-tip" aria-haspopup="dialog" aria-controls="install" hidden>
+     <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+     <span>Add to Home Screen for full-screen play</span>
+     <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+    </button>
    </div>
   </div>
   <output id="feedback" aria-live="polite"></output><span id="fps" hidden></span>
@@ -193,15 +201,21 @@ document.body.classList.add(touchLayout==='touch'||(touchLayout!=='desktop'&&coa
 </dialog>
 <dialog id="install" aria-labelledby="install-heading">
  <h2 id="install-heading"><img src="icons/amiga-portal-180.png" width="40" height="40" loading="lazy" alt="">Add Amiga Portal</h2>
- <p>Open the game from your Home Screen to hide Safari’s tabs.</p>
- <ol>
-  <li>In Safari, tap <b>Share</b>. Look in the page menu if needed.</li>
+ <p>Launch Amiga Portal from your Home Screen to play without browser tabs.</p>
+ <ol id="install-ios">
+  <li>In Safari, tap <b>Share</b>. Check the page menu if needed.</li>
   <li>Choose <b>Add to Home Screen</b>.</li>
-  <li>Enable <b>Open as Web App</b> if shown, then tap <b>Add</b>.</li>
-  <li>Open <b>Amiga Portal</b> and turn your phone sideways.</li>
+  <li>Turn on <b>Open as Web App</b> if shown, then tap <b>Add</b>.</li>
  </ol>
- <p>Opening the app starts a new Amiga session.</p>
- <button id="close-install">Back to player</button>
+ <ol id="install-browser" hidden>
+  <li>Open the browser menu and choose <b>Install app</b> or <b>Add to Home screen</b>.</li>
+  <li>Choose <b>Install</b> if offered. A shortcut alone may still show browser tabs.</li>
+ </ol>
+ <p>The app starts a new session. Keep a copy of your checkpoint codes.</p>
+ <div class="install-actions">
+  <button id="close-install">Back to player</button>
+  <button id="hide-install-tip" hidden>Hide this tip</button>
+ </div>
 </dialog>
 <dialog id="restart" aria-labelledby="restart-title" aria-describedby="restart-copy">
  <span class="running"></span>

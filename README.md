@@ -19,9 +19,9 @@ Each ZIP contains three ADF disk images. Both films show emulated hardware and i
 
 The browser runs the same three ADFs per model. PUAE uses free AROS firmware with 2 MB Chip and 8 MB Fast RAM in both web profiles. The stock specifications above describe the downloadable builds. No commercial ROM is included.
 
-Choose **Start Amiga**, wait for the title, then press **Enter**. Click the picture to capture the mouse. Esc releases it. Move the pointer to reveal the buttons. Select a disk only when the game asks. Switching machines restarts on Disk 1, so write down a checkpoint code first.
+Choose **Play on A500** or **Play on A1200**. At the title, press **Enter** to start or **F1** to select a level. On touch screens, tap **Keys → F1**. Click the picture to capture the mouse. Esc releases it. Move the pointer to reveal the buttons. Select a disk only when the game asks. Switching machines restarts on Disk 1, so write down a checkpoint code first.
 
-On iPhone, [open the player in Safari](https://horatioconkerhead.github.io/portal-amiga-public/play/mobile.html) and choose **Share → Add to Home Screen**. Keep **Open as Web App** on if shown. Tap **Amiga Portal** to play without browser tabs.
+On mobile, tap **Add to Home Screen for full-screen play** for installation steps. On iPhone, [open the player in Safari](https://horatioconkerhead.github.io/portal-amiga-public/play/mobile.html) and choose **Share → Add to Home Screen**. Keep **Open as Web App** on if shown. Tap **Amiga Portal** to play without browser tabs. If your browser still shows the suggestion after installation, tap it and choose **Hide this tip**.
 
 **Esc** sends Escape to the Amiga. In a 3D room, tap it to pause, then tap **Keys** to show the extra keys beside the picture. Tap **Keys** again to return to play controls. **More** includes the remaining shortcuts and a number pad. On a PC, press Esc to release the captured mouse first.
 

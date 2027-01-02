@@ -3,6 +3,9 @@
   "short_name": "Amiga Portal",
   "start_url": "./mobile.html",
   "scope": "../",
+  "related_applications": [
+    {"platform":"webapp","url":"./mobile.webmanifest?v=2"}
+  ],
   "display": "standalone",
   "orientation": "landscape",
   "theme_color": "#020e19",

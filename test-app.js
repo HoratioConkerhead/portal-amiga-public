@@ -26,16 +26,22 @@ export async function testApp(browser,base){
             manifest.name,manifest.short_name],
           start:new URL(manifest.start_url,manifestURL).href,
           scope:new URL(manifest.scope,manifestURL).href,display:manifest.display,
+          self:manifest.related_applications.some(a=>a.platform==='webapp'&&new URL(a.url,manifestURL).href===manifestURL),
           apple:await sizes([...document.querySelectorAll('link[rel="apple-touch-icon"]')]),
           tabs:await sizes([...document.querySelectorAll('link[rel="icon"]')]),
           icons:await sizes(manifest.icons)
         }
       })
       assert.deepEqual(app,{names:Array(5).fill('Amiga Portal'),start:base+'play/mobile.html',
-        scope:base,display:'standalone',apple:[180],tabs:[32,48],icons:[192,512]})
+        scope:base,display:'standalone',self:true,apple:[180],tabs:[32,48],icons:[192,512]})
       if(path){
         assert.equal(await page.getAttribute('script[type=module]','src'),'player.js?web='+build)
         const welcome=page.locator('#welcome')
+        assert.equal(await page.textContent('#boot'),path==='play/'?'Play on A500':'Play on A1200')
+        assert(await page.isHidden('#welcome .install-tip'),'No mobile install offer on desktop')
+        if(await page.getAttribute('meta[name="version"]','content')==='v0.52'){
+          assert.match(await page.innerText('#title-tip'),/Enter to start or F1 to select a level/)
+        }
         assert.match(await welcome.innerText(),/demake of Portal for the\s+stock Amiga 500 and Amiga 1200/)
         for(const [name,href] of [
           ['YouTube playlist','https://www.youtube.com/watch?v=NUX2wzsH-o4&list=PLE7UmIk9U_nM'],
@@ -64,6 +70,42 @@ export async function testApp(browser,base){
     await page.click('#adjust')
     assert.equal(await page.textContent('#web-build'),build==='local'?'Local build':'Web build #'+build)
     assert.equal(await page.textContent('#quick-switch .running'),'Running A500')
+    assert.equal(await page.textContent('#boot'),'Play on A500')
     console.log('Passed Amiga Portal install names, launch URL, five icons and web build',build)
+  }finally{await page.close()}
+  await testInstallTip(browser,base)
+}
+
+async function testInstallTip(browser,base){
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,
+    userAgent:'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36'})
+  page.setDefaultTimeout(6000)
+  const url=base+'play/mobile.html?model=A500'
+  try{
+    await page.addInitScript(()=>{
+      Object.defineProperty(navigator,'getInstalledRelatedApps',{value:async()=>{
+        if(location.hash==='#blocked')throw Error('Browser blocked the check')
+        return location.hash==='#installed'?[{platform:'webapp'}]:[]
+      }})
+    })
+    await page.goto(url+'&check=1#installed')
+    assert(await page.isHidden('#rotate .install-tip'))
+    await page.goto(url+'&check=2#blocked')
+    await page.tap('#rotate .install-tip')
+    assert(await page.isVisible('#install-browser'))
+    assert(await page.isHidden('#install-ios'))
+    await page.tap('#close-install')
+    await page.setViewportSize({width:844,height:390})
+    assert.equal(await page.textContent('#boot'),'Play on A500')
+    await page.tap('#welcome .install-tip',{trial:true})
+    await page.evaluate(()=>window.dispatchEvent(new Event('appinstalled')))
+    assert(await page.isHidden('#welcome .install-tip'))
+    await page.goto(url)
+    await page.tap('#welcome .install-tip')
+    await page.tap('#hide-install-tip')
+    await page.reload()
+    assert(await page.isHidden('#welcome .install-tip'))
+    assert(await page.isEnabled('#boot'))
+    console.log('Passed portrait and landscape install help, detection and dismissal')
   }finally{await page.close()}
 }

@@ -60,6 +60,7 @@ async function desktop(model) {
     await page.click('a[href="play/?model='+model+'"]')
     await page.waitForFunction(()=>document.querySelector('#quick-switch .running')?.textContent)
     assert.equal(await page.textContent('#quick-switch .running'),'Running '+model)
+    assert.equal(await page.textContent('#boot'),'Play on '+model)
     assert(await page.isHidden('#walk'))
     assert(await page.isHidden('#primary'))
     assert(await page.isHidden('#aim-surface'))
@@ -168,7 +169,15 @@ async function mobileOptions() {
   try{
     await page.goto(url)
     assert(await page.isVisible('#look.trackpad'))
-    assert(await page.isHidden('#aim-surface'),'Keep Start Amiga and its links usable')
+    assert(await page.isHidden('#aim-surface'),'Keep Play and the welcome links usable')
+    assert.equal(await page.textContent('#boot'),'Play on A1200')
+    if(await page.getAttribute('meta[name="version"]','content')==='v0.52'){
+      assert.match(await page.innerText('#title-tip'),/Keys → F1 to select a level/)
+    }
+    await tap('#welcome .install-tip')
+    assert(await page.isVisible('#install-ios'))
+    assert(await page.isHidden('#install-browser'))
+    await tap('#close-install')
     await tap('#expand')
     assert(await page.isVisible('#install'))
     await page.locator('#install img').evaluate(image=>image.decode())
@@ -304,6 +313,7 @@ async function mobileOptions() {
     await page.goto(url+'?build=old-link#installed')
     await page.reload()
     assert(await page.isHidden('#expand'))
+    assert(await page.isHidden('#welcome .install-tip'))
     assert.equal(await page.textContent('#web-build'),label)
     if(label!=='Local build'){
       const next=Number(label.split('#')[1].split('.')[0])+1

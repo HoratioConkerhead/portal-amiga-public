@@ -33,7 +33,7 @@ function startPlayer(){
   // Phones often open upright. Share the welcome copy and links with the rotation prompt.
   if(!desktop&&$('#welcome .intro')){
     $('#rotate strong').after($('#welcome .intro').cloneNode(true))
-    $('#rotate').append($('#welcome .project-links').cloneNode(true))
+    for(const el of all('#welcome .project-links,#welcome .install-tip'))$('#rotate').append(el.cloneNode(true))
   }
   let core, running=false, paused=false, tuning=false, keying=false, typing=false, timer, mouseClock
   const aim=$('#sensitivity'),walk=$('#walk-sensitivity'),pad=$('#trackpad-sensitivity')
@@ -155,6 +155,7 @@ function startPlayer(){
   function show(dialog){dialog.showModal();syncPause()}
   document.oncontextmenu=e=>e.preventDefault()
   $('#spec').textContent=model+' · '+(model==='A500'?'OCS':'AGA')+' · '+version
+  $('#boot').textContent='Play on '+model
   for(const el of all('.running'))el.textContent='Running '+model
   $('#quick-switch strong').textContent='Switch to '+next
   $('#restart-title').textContent='Switch to '+next+'?'
@@ -393,9 +394,41 @@ function startPlayer(){
   const syncSlots=checkpointControls(model,{show,flash,started:()=>running})
   const fullscreen=()=>document.fullscreenElement||document.webkitFullscreenElement
   const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
-  const standalone=()=>navigator.standalone||matchMedia('(display-mode: standalone)').matches
+  const appMode=matchMedia('(display-mode: standalone), (display-mode: minimal-ui), (display-mode: fullscreen)')
+  const standalone=()=>navigator.standalone||appMode.matches
+  const tips=all('.install-tip'),hideTip=$('#hide-install-tip')
+  const tipKey='amiga.portal.hideInstallTip'
+  let tipHidden=false
+  function installStatus(){
+    const visible=!desktop&&!tipHidden&&!standalone()&&!fullscreen()&&!running&&!$('#boot').disabled
+    for(const tip of tips)tip.hidden=!visible
+    if(hideTip)hideTip.hidden=!visible
+  }
+  if(!desktop&&tips.length){
+    $('#install-ios').hidden=!ios
+    $('#install-browser').hidden=ios
+    for(const tip of tips)tip.onclick=()=>show($('#install'))
+    try{tipHidden=localStorage.getItem(tipKey)==='true'}catch{}
+    const dismissTip=()=>{tipHidden=true;installStatus()}
+    hideTip.onclick=()=>{
+      $('#install').close()
+      dismissTip()
+      remember(tipKey,'true')
+    }
+    // A normal browser tab can coexist with the installed app. Only the
+    // player's own manifest is listed in related_applications.
+    window.addEventListener('appinstalled',dismissTip)
+    async function checkInstalledApp(){
+      try{
+        const apps=await navigator.getInstalledRelatedApps()
+        if(apps.some(app=>app.platform==='webapp'))dismissTip()
+      }catch{} // This check is optional and can be blocked in embedded browsers.
+    }
+    if(!tipHidden&&!standalone()&&navigator.getInstalledRelatedApps)checkInstalledApp()
+  }
   const expand=$('#expand')
   function fullscreenStatus(){
+    installStatus()
     expand.hidden=standalone()&&!fullscreen()
     const label=fullscreen()?'Exit full screen':'Full screen'
     expand.setAttribute('aria-label',label)
@@ -418,6 +451,7 @@ function startPlayer(){
     }catch{fullscreenHelp()}
   }
   for(const event of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(event,fullscreenStatus)
+  appMode.addEventListener('change',fullscreenStatus)
   document.addEventListener('webkitfullscreenerror',fullscreenHelp)
   fullscreenStatus()
   for(const b of all('[data-disk]'))b.onclick=()=>{
@@ -442,8 +476,9 @@ function startPlayer(){
     preview?.dispose()
     preview=null
     $('#boot').disabled=true
+    installStatus()
     $('#boot').textContent='Loading…'
-    $('#progress').textContent='Fetching PUAE and three disks'
+    $('#progress').textContent='AROS Kickstart · Loading three disks'
     await bootAmiga({model,version,canvas,fail,progress:$('#progress'),
       onBoot(runtime){core=runtime;$('#boot').textContent='Booting '+model},
       ready(updatePicture){
