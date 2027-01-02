@@ -1,15 +1,32 @@
 // The test card and PUAE use the same fragment shader and slider values.
 let source
 export function shaderSource(){
-  return source??=fetch('crt.glsl?v=3').then(response=>{
+  return source??=fetch('crt.glsl?v=4').then(response=>{
     if(!response.ok)throw Error('CRT shader returned '+response.status)
     return response.text()
   }).catch(error=>{source=null;throw error})
 }
 
-export function setPicture(gl,location,{curve,saturation,white,mask,profile}){
-  gl.uniform4f(location,saturation/100-1,(white-6500)/3200,
-    (profile==='grille'?-mask:mask)/100,curve?0:1)
+// Match PUAE's canvas sizing. Some browsers supply a 1x drawing buffer
+// even when devicePixelRatio is 3. Use whole pixels to avoid uneven stripes.
+export function displayPixels(entry){
+  const size=entry.devicePixelContentBoxSize?.[0]
+  const width=size?.inlineSize??Math.round(entry.contentRect.width*devicePixelRatio)
+  const height=size?.blockSize??Math.round(entry.contentRect.height*devicePixelRatio)
+  const touch=document.body.classList.contains('touch')
+  const pitch=touch&&entry.contentRect.width>0?Math.max(1,Math.round(width/entry.contentRect.width)):1
+  return {width,height,pitch}
+}
+
+export function bindPicture(gl,program){
+  const picture=gl.getUniformLocation(program,'Picture')
+  const pitch=gl.getUniformLocation(program,'Pitch')
+  if(!picture)return null
+  return ({curve,saturation,white,mask,profile},stripe)=>{
+    gl.uniform4f(picture,saturation/100-1,(white-6500)/3200,
+      (profile==='grille'?-mask:mask)/100,curve?0:1)
+    gl.uniform1f(pitch,stripe)
+  }
 }
 
 // PAL test signal for Options before boot. The circle checks geometry,
@@ -81,12 +98,12 @@ function cardRenderer(gl,card,shader){
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,card)
   for(const name of ['InputSize','TextureSize'])gl.uniform2f(uniform(name),card.width,card.height)
-  const output=uniform('OutputSize'),picture=uniform('Picture')
-  return settings=>{
+  const output=uniform('OutputSize'),picture=bindPicture(gl,program)
+  return (settings,pitch)=>{
     const {width,height}=gl.canvas
     gl.viewport(0,0,width,height)
     gl.uniform2f(output,width,height)
-    setPicture(gl,picture,settings)
+    picture(settings,pitch)
     gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
   }
 }
@@ -96,11 +113,12 @@ function cardRenderer(gl,card,shader){
 export function testCard(welcome){
   const card=signal(),screen=document.createElement('canvas')
   const gl=screen.getContext('webgl2',{alpha:false,antialias:false,depth:false})
-  let settings,draw,disposed=false
+  let settings,draw,disposed=false,pitch=1
   const resize=new ResizeObserver(([entry])=>{
-    const size=entry.devicePixelContentBoxSize?.[0]
-    screen.width=size?.inlineSize??Math.round(entry.contentRect.width*devicePixelRatio)
-    screen.height=size?.blockSize??Math.round(entry.contentRect.height*devicePixelRatio)
+    const pixels=displayPixels(entry)
+    screen.width=pixels.width
+    screen.height=pixels.height
+    pitch=pixels.pitch
     render()
   })
   function render(){
@@ -108,7 +126,7 @@ export function testCard(welcome){
     if(draw&&settings.fx){
       card.remove()
       if(!screen.isConnected)welcome.append(screen)
-      draw(settings)
+      draw(settings,pitch)
     }else{
       screen.remove()
       if(!card.isConnected)welcome.append(card)

@@ -1,6 +1,20 @@
 import assert from 'node:assert/strict'
 import {PNG} from 'pngjs'
 
+// Average the backing pixels in each CSS pixel. A one-pixel RGB pattern
+// can be distinct at full resolution and vanish completely at phone size.
+function atDisplaySize(png,scale){
+  if(scale===1)return png
+  const width=png.width/scale,height=png.height/scale
+  const data=new Float32Array(width*height*4)
+  for(let y=0;y<png.height;y++)for(let x=0;x<png.width;x++){
+    const from=4*(y*png.width+x)
+    const to=4*(Math.floor(y/scale)*width+Math.floor(x/scale))
+    for(let k=0;k<3;k++)data[to+k]+=png.data[from+k]/(scale*scale)
+  }
+  return {width,height,data}
+}
+
 // Read the same neutral patch of the PAL test card for every setting.
 // Remove the unmasked image before checking the texture, so curved
 // scanlines alone cannot make two identical masks pass.
@@ -22,11 +36,16 @@ function measure(image,base){
 }
 
 export async function testCRT(browser,baseURL){
-  for(const phone of [false,true]){
+  for(const [phone,scale] of [[false,1],[true,1],[true,3]]){
     const page=await browser.newPage(phone
-      ?{viewport:{width:844,height:390},isMobile:true,hasTouch:true}
+      ?{viewport:{width:844,height:390},isMobile:true,hasTouch:true,deviceScaleFactor:scale}
       :{viewport:{width:1440,height:800}})
     try{
+      // Chrome's mobile emulation may expose a 1x device pixel box even at
+      // DPR 3. Exercise the WebKit sizing path used on high-density phones.
+      if(scale===3)await page.addInitScript(()=>{
+        Object.defineProperty(ResizeObserverEntry.prototype,'devicePixelContentBoxSize',{get:()=>undefined})
+      })
       await page.goto(baseURL+'play/'+(phone?'mobile.html':''))
       await page.click('#adjust')
       await page.waitForFunction(()=>{
@@ -38,7 +57,10 @@ export async function testCRT(browser,baseURL){
       async function sample(profile,strength){
         await page.click('[data-profile='+profile+']')
         await page.fill('#mask',String(strength))
-        return PNG.sync.read(await page.screenshot({clip}))
+        const image=PNG.sync.read(await page.screenshot({clip,scale:'device'}))
+        assert.equal(image.width,clip.width*scale)
+        assert.equal(image.height,clip.height*scale)
+        return atDisplaySize(image,scale)
       }
       const off=await sample('slot',0)
       assert.deepEqual((await sample('grille',0)).data,off.data,'Mask zero should be clear')
@@ -47,7 +69,7 @@ export async function testCRT(browser,baseURL){
       for(const strength of [24,100]){
         const slot=measure(await sample('slot',strength),off)
         const grille=measure(await sample('grille',strength),off)
-        const detail=JSON.stringify({phone,strength,slot,grille})
+        const detail=JSON.stringify({phone,scale,strength,slot,grille})
         assert(Math.abs(slot.brightness)<2&&Math.abs(grille.brightness)<2,'Mask changes brightness '+detail)
         assert(slot.dy>lastSlot+3&&slot.dy>grille.dy*2,'Missing slot breaks '+detail)
         assert(grille.dx>lastGrille+5&&grille.dx>grille.dy*3,'Missing vertical grille '+detail)
@@ -59,5 +81,5 @@ export async function testCRT(browser,baseURL){
       assert(await page.isVisible('#boot'))
     }finally{await page.close()}
   }
-  console.log('Passed rendered 1084S slots, grille stripes and mask brightness on desktop and phone')
+  console.log('Passed rendered 1084S slots, grille stripes and mask brightness on desktop and 1x/3x phones')
 }

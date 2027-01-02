@@ -1,5 +1,5 @@
 import {runtime} from './runtime.js?v=2'
-import {shaderSource, setPicture} from './crt.js?v=1'
+import {shaderSource, bindPicture, displayPixels} from './crt.js?v=2'
 
 async function load(url) {
   const response = await fetch(url)
@@ -8,11 +8,20 @@ async function load(url) {
 }
 
 // PUAE binds the new program when enabling its shader. Cache its location
-// once, then change the uniforms only when a display control changes.
+// once, then update only on a settings or pixel density change.
 function pictureControls(core, canvas) {
   const gl = canvas.getContext('webgl2')
-  let program, controls
-  return settings => {
+  let program, controls, current, pitch=1
+  if (document.body.classList.contains('touch')) {
+    new ResizeObserver(([entry]) => {
+      const next = displayPixels(entry).pitch
+      if (next === pitch) return
+      pitch = next
+      if (program) update(current)
+    }).observe(canvas)
+  }
+  function update(settings) {
+    current = settings
     if (!settings.fx) {
       if (program) core._shader_enable(0)
       program = controls = null
@@ -21,14 +30,15 @@ function pictureControls(core, canvas) {
     if (!program || !gl.isProgram(program)) {
       core._shader_enable(1)
       program = gl.getParameter(gl.CURRENT_PROGRAM)
-      controls = program && gl.getUniformLocation(program,'Picture')
+      controls = program && bindPicture(gl,program)
     }
     if (!controls) return
     const previous = gl.getParameter(gl.CURRENT_PROGRAM)
     if (previous !== program) gl.useProgram(program)
-    setPicture(gl,controls,settings)
+    controls(settings,pitch)
     if (previous !== program) gl.useProgram(previous)
   }
+  return update
 }
 
 export async function bootAmiga({ model, version, canvas, fail, progress, onBoot, ready }) {
