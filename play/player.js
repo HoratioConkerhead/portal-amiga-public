@@ -1,5 +1,5 @@
-import {bootAmiga} from './amiga.js?v=4'
-import {testCard} from './crt.js?v=1'
+import {bootAmiga} from './amiga.js?v=5'
+import {testCard} from './crt.js?v=2'
 import {sticks} from './sticks.js?v=8'
 import {monitor} from './status.js?v=7'
 import {gamepad} from './gamepad.js'

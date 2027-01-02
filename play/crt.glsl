@@ -19,20 +19,23 @@ uniform vec2 TextureSize;
 uniform vec2 OutputSize;
 // Saturation delta, cooler white, signed mask strength (negative = grille), flat glass.
 uniform vec4 Picture;
+// Number of drawing-buffer pixels per mask stripe. Only the pattern scales.
+uniform float Pitch;
 
-// The phosphors belong to the glass. Keep their pitch fixed in output
-// pixels while the scanlines follow the curved Amiga raster underneath.
+// Keep the phosphors fixed on the glass while the scanlines follow the
+// curved Amiga raster underneath.
 vec3 phosphors(vec3 rgb, float mask) {
   float amount = abs(mask);
   if (amount == 0.) return rgb;
-  float column = floor(gl_FragCoord.x);
+  float pitch = max(1.,Pitch);
+  float column = floor(gl_FragCoord.x / pitch);
   // Grille: continuous vertical RGB strips. Each channel gets one bright
   // subpixel and two dim ones per triad, with no change to the mean.
   vec3 pattern = 1.5 * step(2.,mod(column + vec3(2.,1.,0.),3.)) - .5;
   if (mask > 0.) {
     // 1084S: stagger the ends of adjacent groups by half a slot.
     // Spread the light from each break over the three rows above it.
-    float row = floor(OutputSize.y - gl_FragCoord.y);
+    float row = floor((OutputSize.y - gl_FragCoord.y) / pitch);
     float gap = step(3.,mod(row + 2.*floor(column/3.),4.));
     pattern = mix(.28 + .62*pattern, vec3(-.84), gap);
   }

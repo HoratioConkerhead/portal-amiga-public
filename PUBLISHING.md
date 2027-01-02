@@ -28,6 +28,8 @@ Default sensitivities are 50% Walk, 100% Trackpad and 40% controller right stick
 
 The browser checks sample the grey centre step of the test card at 0%, 24% and 100% Mask. They compare the rendered pixels against the clear picture to check for staggered 1084S slots, continuous grille stripes and stable mean brightness. The game checks also read the shader settings on the running A500 and A1200 after tapping outside Options.
 
+On touch screens the preview and running Amiga size each mask stripe to roughly one CSS pixel. They use the same pixel measurements as PUAE, since a high-density phone can still have a 1× drawing buffer. The game resolution and scanlines stay independent of mask size. The 3× phone check averages each 3 × 3 block before comparing patterns. Checking individual display pixels alone can miss a grille that disappears at normal viewing size.
+
 To check touch input on a phone, walk while aiming, then hold Crouch while moving the trackpad. Lift either thumb first. The other control should keep working. Switching apps and returning should centre the stick, stop turning and release held buttons. The browser tests suppress release events for the stick, trackpad and all six action buttons. They also check that a quick second press fires again.
 
 The optional FPS indicator measures PUAE frames per second against the PAL target of 50. The game can redraw more slowly even at full emulation speed. Use F3 in the A1200’s 3D chambers for the in-game reading.
