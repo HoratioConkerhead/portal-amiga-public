@@ -1,4 +1,5 @@
 import {runtime} from './runtime.js?v=2'
+import {shaderSource, setPicture} from './crt.js?v=1'
 
 async function load(url) {
   const response = await fetch(url)
@@ -11,8 +12,8 @@ async function load(url) {
 function pictureControls(core, canvas) {
   const gl = canvas.getContext('webgl2')
   let program, controls
-  return ({fx,curve,saturation,white,mask,profile}) => {
-    if (!fx) {
+  return settings => {
+    if (!settings.fx) {
       if (program) core._shader_enable(0)
       program = controls = null
       return
@@ -25,8 +26,7 @@ function pictureControls(core, canvas) {
     if (!controls) return
     const previous = gl.getParameter(gl.CURRENT_PROGRAM)
     if (previous !== program) gl.useProgram(program)
-    gl.uniform4f(controls,saturation/100-1,(white-6500)/3200,
-      (profile === 'grille' ? -mask : mask)/100,curve ? 0 : 1)
+    setPicture(gl,controls,settings)
     if (previous !== program) gl.useProgram(previous)
   }
 }
@@ -34,7 +34,7 @@ function pictureControls(core, canvas) {
 export async function bootAmiga({ model, version, canvas, fail, progress, onBoot, ready }) {
   const [core, shader, ...images] = await Promise.all([
     runtime({ canvas, parent:canvas.parentElement, noInitialRun:true, callbacks:{}, onAbort:fail }),
-    load('crt.glsl?v=2').then(r => r.text()),
+    shaderSource(),
     ...[1,2,3].map(n => load(`Portal-${model}-${version}-Disk-${n}.adf`).then(r => r.arrayBuffer()))
   ])
   const fs = core.FS

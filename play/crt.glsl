@@ -19,6 +19,30 @@ uniform vec2 TextureSize;
 uniform vec2 OutputSize;
 // Saturation delta, cooler white, signed mask strength (negative = grille), flat glass.
 uniform vec4 Picture;
+
+// The phosphors belong to the glass. Keep their pitch fixed in output
+// pixels while the scanlines follow the curved Amiga raster underneath.
+vec3 phosphors(vec3 rgb, float mask) {
+  float amount = abs(mask);
+  if (amount == 0.) return rgb;
+  float column = floor(gl_FragCoord.x);
+  // Grille: continuous vertical RGB strips. Each channel gets one bright
+  // subpixel and two dim ones per triad, with no change to the mean.
+  vec3 pattern = 1.5 * step(2.,mod(column + vec3(2.,1.,0.),3.)) - .5;
+  if (mask > 0.) {
+    // 1084S: stagger the ends of adjacent groups by half a slot.
+    // Spread the light from each break over the three rows above it.
+    float row = floor(OutputSize.y - gl_FragCoord.y);
+    float gap = step(3.,mod(row + 2.*floor(column/3.),4.));
+    pattern = mix(.28 + .62*pattern, vec3(-.84), gap);
+  }
+  // Use only the available headroom. Clipping the bright side of a
+  // balanced pattern would turn the strength slider into a dimmer.
+  // Keep some colour in the neighbouring phosphors even at full strength.
+  amount *= .94 - .32*amount;
+  return rgb + pattern * min(rgb,1.-rgb) * amount;
+}
+
 void main() {
   vec2 scale = InputSize / TextureSize;
   vec2 xy = uv / scale - .5;
@@ -32,23 +56,15 @@ void main() {
     pos.x = floor(x) - .5 + clamp(fract(x)*2. - .5, 0., 1.);
   }
   vec3 rgb = texture2D(Texture, pos / TextureSize).rgb;
-  float row = floor(OutputSize.y-gl_FragCoord.y);
-  vec3 stripe = step(2.,mod(floor(gl_FragCoord.x)+vec3(2.,1.,0.),3.));
-  if (curve) {
-    float edge = clamp((.504 - max(abs(screen.x),abs(screen.y))) * 170., 0., 1.);
-    float lines = smoothstep(330.,650.,OutputSize.y);
-    float beam = (1.11-.14*r)*(1.+.108*lines*cos(6.2831853*(screen.y*288.-.5)));
-    rgb = vec3(3.,5.,7.)/255. + rgb * edge * beam * (.979 + .064*stripe.bgr);
-  } else {
-    rgb *= mix(.867,1.,step(1.,mod(row,3.)));
-  }
+  // Match the actual PAL rows on flat and curved glass. Fade out the beam
+  // gaps when the output cannot resolve individual lines without aliasing.
+  float lines = smoothstep(1.8,2.9,OutputSize.y/InputSize.y);
+  float beam = (1.11-.14*r)*(1.-.108*lines*cos(6.2831853*pos.y));
+  float edge = curve ? clamp((.504 - max(abs(screen.x),abs(screen.y))) * 170., 0., 1.) : 1.;
+  rgb = vec3(3.,5.,7.)/255. + rgb * edge * beam;
   float grey = dot(rgb,vec3(.213,.715,.072));
   rgb = clamp(rgb + (rgb-grey)*Picture.x,0.,1.);
-  rgb *= 1. + vec3(-.16,-.07,.08)*Picture.y;
-  bool grille = Picture.z < 0.;
-  float ink = grille ? .33333 : .26667;
-  float gap = grille ? 0. : .147*(1.-step(1.,mod(row,4.)));
-  rgb *= 1. - abs(Picture.z)*(ink*(1.-stripe) + gap);
-  gl_FragColor = vec4(rgb,1.);
+  rgb = min(rgb * (1. + vec3(-.16,-.07,.08)*Picture.y),1.);
+  gl_FragColor = vec4(phosphors(rgb,Picture.z),1.);
 }
 #endif
