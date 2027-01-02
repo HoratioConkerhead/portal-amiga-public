@@ -99,7 +99,11 @@ const templateTag = readFileSync('play/index.html','utf8').match(/<meta name="ve
 writeFileSync(join(player,'build.txt'),webBuild+'\n')
 for (const file of ['index.html','play/index.html','play/player.js']) {
   let source = readFileSync(file, 'utf8')
-  if (file.endsWith('.html')) source=source.replaceAll(templateTag, tag)
+  if (file.endsWith('.html')) {
+    source=source.replaceAll(templateTag, tag)
+    // Older releases use numeric shortcuts and have no direct 2D list.
+    if (tag==='v0.5'||tag==='v0.51') source=source.replace(/^.* data-level-list>.*\n/gm,'')
+  }
   if (file.startsWith('play/')) {
     assert(source.includes('__WEB_BUILD__'),'Missing build marker in '+file)
     source=source.replaceAll('__WEB_BUILD__',webBuild)

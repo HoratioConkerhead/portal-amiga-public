@@ -1,6 +1,6 @@
 import {bootAmiga} from './amiga.js?v=3'
 import {sticks} from './sticks.js?v=8'
-import {monitor} from './status.js?v=6'
+import {monitor} from './status.js?v=7'
 import {gamepad} from './gamepad.js'
 import {checkpointControls} from './checkpoints.js'
 import {cacheRoom} from './room.js'
@@ -370,7 +370,7 @@ function startPlayer(){
     $('#other-keys').hidden=!on
   }
   addKey('#navigation','F1','F1')
-  characters('#navigation','WS')
+  characters('#navigation',version==='v0.52'?'WADS':'WS')
   characters('#slot-keys','123')
   addKey('#navigation','Enter','↵ Enter','Enter')
   characters('#digits','123456789')

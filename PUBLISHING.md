@@ -1,6 +1,6 @@
 # Publishing the web player
 
-Publish a GitHub release or prerelease with the two ZIPs and SHA256SUMS.txt attached. Prepare all assets on a draft before publishing. Tags follow the form `v0.51`. The A500 ZIP is named `Portal-Amiga-A500-v0.51.zip` and contains exactly `Portal-A500-v0.51-Disk-1.adf` through `Portal-A500-v0.51-Disk-3.adf` at its root. Use A1200 in both names for the other set. Generate SHA256SUMS.txt with `sha256sum Portal-Amiga-*.zip > SHA256SUMS.txt` in the release folder.
+Publish a GitHub release or prerelease with the two ZIPs and SHA256SUMS.txt attached. Prepare all assets on a draft before publishing. Tags follow the form `v0.52`. The A500 ZIP is named `Portal-Amiga-A500-v0.52.zip` and contains exactly `Portal-A500-v0.52-Disk-1.adf` through `Portal-A500-v0.52-Disk-3.adf` at its root. Use A1200 in both names for the other set. Generate SHA256SUMS.txt with `sha256sum Portal-Amiga-*.zip > SHA256SUMS.txt` in the release folder.
 
 The release workflow dispatches the Pages workflow on main with that tag. A push to main uses the most recently published set, including prereleases. Pull requests run the checks only. If another workflow creates a release using GITHUB_TOKEN, dispatch pages.yml on main explicitly from that workflow, as GitHub suppresses recursive release events.
 
@@ -16,7 +16,9 @@ The landing page and both player URLs use the **Amiga Portal** install name. Kee
 
 The desktop URL defaults to A500. Touch and the Home Screen URL default to A1200. Use `?model=A500` or `?model=A1200` to choose explicitly. The model switch asks before restarting on Disk 1. Tap Enter once the title appears.
 
-On v0.51 the mobile test holds the walk stick diagonally at the title on both machines. It checks for W and A input and the centred Enter prompt before starting Chamber 00. When testing a rollback to v0.5 the prompt is on the left and movement keys were still chamber shortcuts.
+On v0.52 the desktop tests also start the credits on the A500 and Behind the Walls on the A1200 using F1. They check that the Amiga has read the requested disk and accepted the selected entry. A highlighted disk button alone can hide a stalled drive.
+
+On v0.51 and v0.52 the mobile test holds the walk stick diagonally at the title on both machines. It checks for W and A input and the centred Enter prompt before starting Chamber 00. On v0.52 it also checks that the mobile WASD keys navigate between the columns, 2D entries and finale, and Escape restores the title. Use all three matched disks, including the new entry points on Disk 3. When testing a rollback to v0.5 the prompt is on the left and movement keys were still chamber shortcuts.
 
 **Esc** sends the Amiga key in both layouts. **Keys** swaps the side controls for a keyboard without resizing the game. W, S, Enter and slots 1–3 are always on the first panel. The **More** panel includes an alternate keypad. After **L**, the on-screen **C** opens a numeric field. The player pauses the emulator while editing, sends the four digits with separate press and release intervals measured in PAL frames and leaves confirmation to the game.
 
@@ -30,7 +32,7 @@ The optional FPS indicator measures PUAE frames per second against the PAL targe
 
 Pair a standard controller and press a button. Use the left stick or D-pad to move and the right stick to aim. On a DualShock 4, cross jumps, circle crouches, square uses, triangle sends Enter, L1 sends game Esc and Options opens or closes player settings. L2 fires blue or nudges, R2 fires orange or drops.
 
-For v0.5 and v0.51, `play/status.js` reads the active Disk 1 module signature, equipment flags and 3D frame counter from PUAE Chip RAM. Locks are visual so prompts can still accept clicks. For another release, verify both builds’ addresses, signatures, frame counters, pickup states and cube handling before enabling these features. Unknown builds retain ordinary mouse controls.
+For v0.5, v0.51 and v0.52, `play/status.js` reads the active Disk 1 module signature, equipment flags and 3D frame counter from PUAE Chip RAM. Locks are visual so prompts can still accept clicks. For another release, verify both builds’ addresses, signatures, frame counters, pickup states and cube handling before enabling these features. Unknown builds retain ordinary mouse controls.
 
 ### Browser checkpoint storage
 
@@ -52,7 +54,7 @@ To reproduce from the project root, use Node 22, Chrome and 7z on Linux or Windo
 
 ```sh
 npm ci --ignore-scripts
-npm run build -- /path/to/release-v0.51 v0.51
+npm run build -- /path/to/release-v0.52 v0.52
 npm test
 ```
 

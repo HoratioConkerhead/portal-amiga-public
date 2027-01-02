@@ -317,6 +317,99 @@ async function tapKey(page,code){
   await page.waitForTimeout(360)
 }
 
+function observeAmiga(){
+  // Both the initial page and the model switch create a new runtime.
+  // Observe the real core in the test only, before automatic startup.
+  let create
+  Object.defineProperty(window,'EJS_Runtime',{
+    configurable:true,
+    get:()=>create,
+    set:factory=>{create=async options=>window.amiga=await factory(options)}
+  })
+}
+
+// The browser adapter can report a new index while AmigaDOS is still
+// waiting for a floppy. Require the game to receive the selected slot.
+async function checkDiskChange(model){
+  const page=await browser.newPage({viewport:{width:1152,height:810}})
+  const errors=[]
+  page.on('pageerror',error=>errors.push(error.message))
+  const credits=model==='A500'
+  const disk=credits?3:2,slot=credits?39:26
+  const name=model+(credits?'-credits':'-behind-the-walls')
+  try{
+    await page.addInitScript(observeAmiga)
+    await page.goto('http://127.0.0.1:'+server.address().port+'/play/?model='+model)
+    if(await page.getAttribute('meta[name="version"]','content')!=='v0.52')return
+    await page.click('#boot')
+    await page.waitForSelector('#welcome',{state:'hidden',timeout:120000})
+    await waitForScreen(page,name,'title')
+    const press=async(code,row)=>{
+      await page.keyboard.press(code,{delay:120})
+      await expectRow(page,model,row)
+      await page.waitForTimeout(450)
+    }
+    await press('F1',1)
+    if(credits)await press('w',31)
+    else{
+      await press('d',21)
+      await press('s',22)
+    }
+    const start=await page.evaluate(()=>window.amiga._get_current_frame_count())
+    await page.keyboard.press('Enter',{delay:150})
+    await page.waitForFunction(frame=>window.amiga._get_current_frame_count()>=frame+150,start)
+    await page.mouse.move(15,15)
+    await page.mouse.move(28,28)
+    await page.click('[data-disk="'+disk+'"]')
+    // Both loaders stamp the slot in the verified RAM copy of the
+    // boot block. The image on disk always has a zero here.
+    await page.waitForFunction(({disk,slot})=>{
+      const ram=window.amiga.EmulatorJSGetMemoryData('RETRO_MEMORY_SYSTEM_RAM')
+      for(let i=ram.indexOf(67);i>=0&&i+6<=ram.length;i=ram.indexOf(67,i+1)){
+        if(ram[i+1]===80&&ram[i+2]===48+disk&&ram[i+3]===46&&
+            ram[i+4]===0&&ram[i+5]===slot)return true
+      }
+      return false
+    },{disk,slot},{timeout:45000,polling:80})
+    assert.deepEqual(errors,[])
+    console.log(model,'read Disk',disk,'for',name)
+  }finally{
+    await page.screenshot({path:'dist/checks/'+name+'-disk.png'})
+    await page.close()
+  }
+}
+
+// Read the v0.52 dialog from the running Amiga. A touch must advance
+// to the right entry, including trips between columns and to the finale.
+function expectRow(page,model,row){
+  const dialog=0x5c00+(model==='A500'?0x133c:0x12f4)
+  return page.waitForFunction(({dialog,row})=>{
+    const ram=window.amiga.EmulatorJSGetMemoryData('RETRO_MEMORY_SYSTEM_RAM')
+    return row===0?ram[dialog]===0:ram[dialog]===4&&ram[dialog+2]===row
+  },{dialog,row},{timeout:8000})
+}
+
+async function checkLevelList(page,model,snap){
+  const expectSelection=row=>expectRow(page,model,row)
+  await page.tap('#keys')
+  await tapKey(page,'F1')
+  await expectSelection(1)
+  for(const [key,n] of [['D',21],['S',22],['A',2],['D',22]]){
+    await tapKey(page,'Key'+key)
+    await expectSelection(n)
+  }
+  await snap(model+'-2D-levels')
+  for(const [key,n] of [['W',21],['A',1],['W',31],['W',30],['W',29]]){
+    await tapKey(page,'Key'+key)
+    await expectSelection(n)
+  }
+  await snap(model+'-finale')
+  await page.tap('#escape')
+  await expectSelection(0)
+  await page.tap('#keys')
+  await waitForScreen(page,'mobile-'+model+'-restored-title','title')
+}
+
 async function checkKeypad(page,model,snap){
   const rect=()=>page.locator('#frame').boundingBox()
   const before=await rect()
@@ -377,7 +470,10 @@ async function mobile() {
   try {
     // Some phones support native Wasm exceptions without the newer JS tag
     // API. Exercise both real disk sets with that API unavailable.
-    await page.addInitScript(()=>Object.defineProperty(WebAssembly,'JSTag',{value:undefined}))
+    await page.addInitScript(()=>{
+      Object.defineProperty(WebAssembly,'JSTag',{value:undefined})
+    })
+    await page.addInitScript(observeAmiga)
     await page.goto('http://127.0.0.1:'+server.address().port+'/play/mobile.html')
     assert(await page.isVisible('#rotate'))
     await page.setViewportSize({width:844,height:390})
@@ -385,11 +481,6 @@ async function mobile() {
     await page.tap('#adjust')
     await page.tap('#fps-toggle')
     await page.tap('#adjust')
-    await page.evaluate(()=>{
-      // Test-only access to the native pause flag, never shipped to the player.
-      const create=window.EJS_Runtime
-      window.EJS_Runtime=async options=>window.amiga=await create(options)
-    })
     await page.tap('#boot')
     for (const model of ['A1200','A500']) {
       assert.equal(await page.textContent('#quick-switch .running'),'Running '+model)
@@ -401,7 +492,7 @@ async function mobile() {
       const version=await page.getAttribute('meta[name="version"]','content')
       const session=await page.context().newCDPSession(page)
       const touch=(type,...touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints})
-      if(version==='v0.51'){
+      if(version==='v0.51'||version==='v0.52'){
         // A left-stick diagonal used to select a chamber before Enter.
         const pad=await page.locator('#walk').boundingBox()
         await page.evaluate(()=>{
@@ -415,6 +506,7 @@ async function mobile() {
         assert(keys.includes('KeyW')&&keys.includes('KeyA'),'Expected a diagonal on the walk stick')
         await waitForScreen(page,'mobile-'+model+'-after-walk','title')
       }
+      if(version==='v0.52')await checkLevelList(page,model,snap)
       if(hasKnownLayout(version)&&model==='A500'){
         // The A1200 has just saved on a different page. Loading from
         // the actual title must reach the chamber with no Enter shortcut.
@@ -511,7 +603,10 @@ try {
   await testCheckpoints(browser,'http://127.0.0.1:'+server.address().port+'/')
   await testInput(browser,'http://127.0.0.1:'+server.address().port+'/')
   if(!process.argv.includes('--options')){
-    if (!process.argv.includes('--mobile')) for (const model of ['A500','A1200']) await desktop(model)
+    if (!process.argv.includes('--mobile')) for (const model of ['A500','A1200']){
+      await desktop(model)
+      await checkDiskChange(model)
+    }
     if (!process.argv.includes('--desktop')) await mobile()
   }
 } finally {

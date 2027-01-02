@@ -302,6 +302,8 @@ dialog button{min-height:42px;flex:1;font-size:11px;letter-spacing:.02em}
 #digits :is([data-keycode=Backspace],[data-keycode=Enter]){color:var(--ice);font-size:1.35rem}
 #bank{background-color:#0f333e;color:var(--ice);font-size:clamp(12px,14*var(--u),17px)}
 #navigation{grid-template-columns:1fr}
+#navigation:has([data-keycode=KeyD]){grid-template-columns:repeat(2,minmax(0,1fr))}
+#navigation button:not([data-keycode=KeyA],[data-keycode=KeyD]){grid-column:1/-1}
 #slot-keys{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
 #other-keys:not([hidden]){grid-auto-rows:1fr}
 #right .keypad:has(#navigation[hidden]) #digits{grid-row:span 2}

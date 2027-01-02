@@ -1,17 +1,17 @@
 # Portal on the Amiga
 
-**v0.51 · Public playtest**
+**v0.52 · Public playtest**
 
 What if Portal had come out in 1987? Play from the radio in Chamber 00 to the credits on three double-density floppies. The A500 build fits in 512 KB without a trapdoor expansion. The A1200 build adds more colours, detail and a higher frame rate.
 
 | PAL Amiga | Playtest disks | Showcase on YouTube |
 | --- | --- | --- |
-| A500 · OCS · 512 KB Chip RAM | [Download A500 v0.51](https://github.com/HoratioConkerhead/portal-amiga-public/releases/download/v0.51/Portal-Amiga-A500-v0.51.zip) | [Watch the A500](https://www.youtube.com/watch?v=BloOuEPbZ2Y) |
-| A1200 · AGA · 2 MB Chip RAM | [Download A1200 v0.51](https://github.com/HoratioConkerhead/portal-amiga-public/releases/download/v0.51/Portal-Amiga-A1200-v0.51.zip) | [Watch the A1200](https://www.youtube.com/watch?v=NUX2wzsH-o4) |
+| A500 · OCS · 512 KB Chip RAM | [Download A500 v0.52](https://github.com/HoratioConkerhead/portal-amiga-public/releases/download/v0.52/Portal-Amiga-A500-v0.52.zip) | [Watch the A500](https://www.youtube.com/watch?v=BloOuEPbZ2Y) |
+| A1200 · AGA · 2 MB Chip RAM | [Download A1200 v0.52](https://github.com/HoratioConkerhead/portal-amiga-public/releases/download/v0.52/Portal-Amiga-A1200-v0.52.zip) | [Watch the A1200](https://www.youtube.com/watch?v=NUX2wzsH-o4) |
 
-Each ZIP contains three ADF disk images. Both films show emulated hardware and include ending spoilers. [View the showcases](https://horatioconkerhead.github.io/portal-amiga-public/) or [check the release notes and SHA-256 checksums](https://github.com/HoratioConkerhead/portal-amiga-public/releases/tag/v0.51).
+Each ZIP contains three ADF disk images. Both films show emulated hardware and include ending spoilers. [View the showcases](https://horatioconkerhead.github.io/portal-amiga-public/) or [check the release notes and SHA-256 checksums](https://github.com/HoratioConkerhead/portal-amiga-public/releases/tag/v0.52).
 
-**What changed in v0.51?** The title now shows **Enter** to start and **L** to load. Moving the walk stick can no longer launch a chamber by accident. If you already have v0.5, you only need to replace Disk 1 for your machine.
+**What changed in v0.52?** Press **F1** at the title to see all 25 first-person rooms, three side-scrolling stages, the GLaDOS fight, the ending and credits. This build also improves turning in busy rooms, sound, tutorial timing and lift interiors. The title now shows the version. Replace **all three disks** together. Your checkpoint codes still work.
 
 ## Browser player
 
@@ -53,9 +53,20 @@ The **Web build** number in Options identifies the player you are running. **Cur
 4. To save a room checkpoint in 3D, press **Esc** then **S**. Keep the four-digit code if you want to resume after a reboot. On the downloadable disks, the three session slots clear at reboot. At the title, press **L**, then **C**, type the code and press **Enter**, then **Y**. You resume at the room entrance.
 
 <details>
-<summary>Jump to a chamber for testing</summary>
+<summary>Jump to a chamber, a 2D stage or the finale</summary>
 
-At the title, press **F1**, type a number from **00** to **24** and press **Enter**. **Backspace** corrects a digit and **Esc** cancels. Chambers 20–24 are the first-person escape.
+Press **F1** at the title. On touch screens, tap **Keys** first. Use **W/S** for up and down, **A/D** for left and right, or the arrow keys. **Enter** starts the selected entry. **Esc** returns to the title.
+
+The first-person escape is in rooms **20–24**. All 2D entries are cyan. Each shortcut below starts from **00**. Finish with **Enter**.
+
+| Entry | Keys | Disk prompt |
+| --- | --- | --- |
+| 20 · 2D Behind the Walls | D, S | 2 |
+| 21 · 2D Piston Climb | D, S, S, S | 2 |
+| 25 · 2D Turret Ambush | W four times | 2 |
+| 2D GLaDOS fight | W three times | 2, then 3 |
+| End animation | W twice | 3 |
+| End credits | W once | 3 |
 
 </details>
 

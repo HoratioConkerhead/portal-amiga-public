@@ -1,11 +1,17 @@
 // v0.5 and v0.51 share the linked chamber modules on Disk 1.
 // Addresses from the matching A500/A1200 preview.sym files plus 0x5c00.
 // Check the loaded module before interpreting any fields. Never modify guest RAM.
-export const hasKnownLayout=version=>version==='v0.5'||version==='v0.51'
-const maps={
+const legacy={
   A500: {vault:0x400c4,carrying:0x40696,acquired:0x40b50,both:0x4115c},
   A1200:{vault:0x400c8,carrying:0x4069a,acquired:0x40b52,both:0x4115e}
 }
+// In v0.52 the 3D build moved the non-vault equipment fields by four bytes.
+const current={
+  A500: {vault:0x400c4,carrying:0x4069a,acquired:0x40b54,both:0x41160},
+  A1200:{vault:0x400c8,carrying:0x4069e,acquired:0x40b56,both:0x41162}
+}
+const layouts=new Map([['v0.5',legacy],['v0.51',legacy],['v0.52',current]])
+export const hasKnownLayout=version=>layouts.has(version)
 const word=(ram,i)=>ram[i]*256+ram[i+1]
 function chamberEntry(ram){
   if(!ram||ram.length<0x5bc10||word(ram,0x5bc00)!==0x48e7||word(ram,0x5bc02)!==0xfffe||
@@ -14,8 +20,8 @@ function chamberEntry(ram){
   if(entry===0xbeaa||entry===0xbed6)return entry
 }
 export function equipment(ram,model,version) {
-  const map=maps[model]
-  if(!hasKnownLayout(version)||!map||!ram||ram.length<0x5bc10)return 'unknown'
+  const map=layouts.get(version)?.[model]
+  if(!map||!ram||ram.length<0x5bc10)return 'unknown'
   if(word(ram,0x5bc00)===0x1146&&word(ram,0x5bc02)===0xfc27)return 'none'
   const entry=chamberEntry(ram)
   if(entry===0xbeaa)return word(ram,map.vault)===1?'carry':'none'
@@ -91,6 +97,6 @@ export function monitor({core,model,version,enabled,active,bezel,crt,notify,sync
   // 3D pictures at flips (0x24bd4 + 0x5c00). Other modules use PAL time alone.
   return function mouseClock(){
     return {time:core._get_current_frame_count()*20,
-      flips:chamberEntry(ram)?word(ram,0x2a7d4):undefined}
+      flips:hasKnownLayout(version)&&chamberEntry(ram)?word(ram,0x2a7d4):undefined}
   }
 }

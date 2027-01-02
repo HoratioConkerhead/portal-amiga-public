@@ -48,7 +48,8 @@ async function measure(model,engine){
       const canvas=document.querySelector('canvas')
       const count=()=>window.benchCore._get_current_frame_count()
       const memory=known&&window.benchCore.EmulatorJSGetMemoryData('RETRO_MEMORY_SYSTEM_RAM')
-      const yaw=model==='A500'?0x40bea:0x40bee
+      const current=document.querySelector('meta[name="version"]').content==='v0.52'
+      const yaw=(model==='A500'?0x40bea:0x40bee)-(current?4:0)
       const keys=new Set()
       function walk(code,on){
         if(keys.has(code)===on)return
