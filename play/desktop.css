@@ -60,11 +60,6 @@
 .desktop #disks{top:auto;bottom:0;width:min(200px,100%);height:54px;gap:6px}
 .desktop #disks button{font-size:12px;gap:4px}
 .desktop #disks button svg{width:19px;height:19px}
-.desktop #welcome h1{font-size:clamp(34px,min(10dvh,12vw),128px)}
-.desktop #welcome #boot{min-height:52px;padding-inline:28px;font-size:17px}
-.desktop #progress,.desktop #welcome a{font-size:clamp(13px,1.8dvh,17px)}
-.desktop #welcome a{color:#bdd3db;font-weight:500;text-underline-offset:4px}
-.desktop #welcome a:hover{color:var(--ice)}
 .desktop #feedback{z-index:4;font-size:14px;line-height:1.4;text-transform:none;letter-spacing:.01em;max-width:78%}
 .desktop #fps{top:var(--corner);font-size:15px;letter-spacing:.03em}
 .desktop #engine-info{margin-top:4px;color:#a9c1d2;font:12px Consolas,monospace}
@@ -100,6 +95,7 @@
   .desktop #quick-switch{height:42px;font-size:12px}
   .desktop #quick-switch .running{font-size:11px}
   .desktop #disks{height:44px;gap:3px}
+  .desktop #disks:has(button:disabled){width:min(144px,100%)}
   .desktop #disks button{font-size:10px}
   .desktop.tuning #game .tune{padding:4px 8px;top:-4px;font-size:13px}
   .desktop.tuning #game #left .system{left:8px;width:calc(100% - 16px)}

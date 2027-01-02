@@ -35,6 +35,18 @@ export async function testApp(browser,base){
         scope:base,display:'standalone',apple:[180],tabs:[32,48],icons:[192,512]})
       if(path){
         assert.equal(await page.getAttribute('script[type=module]','src'),'player.js?web='+build)
+        const welcome=page.locator('#welcome')
+        assert.match(await welcome.innerText(),/demake of Portal for the\s+stock Amiga 500 and Amiga 1200/)
+        for(const [name,href] of [
+          ['YouTube playlist','https://www.youtube.com/watch?v=NUX2wzsH-o4&list=PLE7UmIk9U_nM'],
+          ['Project page','https://horatioconkerhead.github.io/portal-amiga-public/']
+        ]){
+          const link=welcome.getByRole('link',{name})
+          assert(await link.isVisible())
+          assert.equal(await link.getAttribute('href'),href)
+          assert.equal(await link.getAttribute('target'),'_blank')
+          assert.match(await link.getAttribute('rel'),/\bnoopener\b/)
+        }
         await page.click('#adjust')
         assert(await page.isVisible('#web-build'))
         assert.equal(await page.textContent('#web-build'),build==='local'?'Local build':'Web build #'+build)

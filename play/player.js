@@ -30,6 +30,11 @@ function startPlayer(){
   const version=$('meta[name="version"]').content
   const portrait=matchMedia('(orientation:portrait)')
   const rotate=()=>!desktop&&portrait.matches
+  // Phones often open upright. Share the welcome copy and links with the rotation prompt.
+  if(!desktop&&$('#welcome .intro')){
+    $('#rotate strong').after($('#welcome .intro').cloneNode(true))
+    $('#rotate').append($('#welcome .project-links').cloneNode(true))
+  }
   let core, running=false, paused=false, tuning=false, keying=false, typing=false, timer, mouseClock
   const aim=$('#sensitivity'),walk=$('#walk-sensitivity'),pad=$('#trackpad-sensitivity')
   // A 100% swipe now sends 2.5 mouse counts per CSS pixel, the old 250%.

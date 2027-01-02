@@ -89,10 +89,13 @@ dialog button{min-height:42px;flex:1;font-size:11px;letter-spacing:.02em}
  .touch #rotate{display:flex;position:fixed;inset:0;background:linear-gradient(#010a16b5,#03101cea 42%,#03101cee 65%,#020a13a6);isolation:isolate;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:24px}
  #rotate:before{content:"";position:absolute;inset:0;z-index:-1;filter:brightness(.18) saturate(.6)}
  #rotate:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#03112741,#02111bf2 46%,#02111bd9 68%,#050f1b61)}
- #rotate svg{width:min(55vw,236px);height:auto}
- #rotate h1{font-size:clamp(22px,6.7vw,34px);margin:28px 0 8px;letter-spacing:-.03em}
+ #rotate>svg{width:min(55vw,26dvh,236px);height:auto;margin-top:7dvh}
+ #rotate h1{font-size:clamp(22px,6.7vw,34px);margin:min(3dvh,28px) 0 8px;letter-spacing:-.03em}
  #rotate p{font-size:16px;color:#c7d8e1;font-weight:400;margin:0;line-height:1.45}
- #rotate strong{font:700 12px Consolas,monospace;display:flex;align-items:center;gap:12px;color:var(--ice);letter-spacing:.16em;position:absolute;top:10%}
+ #rotate .intro{margin-top:14px;font-size:clamp(13px,4vw,18px)}
+ #rotate .project-links{margin-top:7dvh;gap:min(6vw,32px);font-size:clamp(13px,3.6vw,17px)}
+ #game:has(#welcome[hidden])~#rotate :is(.intro,.project-links){display:none}
+ #rotate strong{font:700 12px Consolas,monospace;display:flex;align-items:center;gap:12px;color:var(--ice);letter-spacing:.16em}
  #rotate strong:before{content:"";display:block;width:23px;height:14px;transform:skewX(-13deg);background:linear-gradient(to right,#e4e8ef 24%,transparent 24% 38%,#ff9a43 38% 62%,transparent 62% 76%,#50def6 76%)}
 }
 @media (orientation:landscape) and (max-height:520px){
@@ -199,12 +202,28 @@ dialog button{min-height:42px;flex:1;font-size:11px;letter-spacing:.02em}
 #confirm-switch{background:#ffae68;color:#211306;flex:1.25}
 [hidden]{display:none!important}
 #frame canvas,#welcome{position:absolute;inset:0;width:100%!important;height:100%!important;outline:none;touch-action:none}
-#welcome{z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#153349,#020d19 77%);text-align:center}
-#welcome h1{font:800 clamp(28px,10dvh,74px) "Segoe UI",sans-serif;letter-spacing:.13em;margin:.18em 0 .48em .13em}
-#spec{color:var(--ice);font:700 clamp(11px,3dvh,17px) Consolas,monospace;letter-spacing:.14em}
-#boot{background:var(--ice);color:#031320}
-#boot{padding:0 22px;min-height:44px;border-radius:12px;font-weight:750}
-#progress,#welcome a{font-size:clamp(11px,3dvh,16px);color:#bbd1de}
+/* Size the welcome screen to the Amiga picture, including with the bezel on. */
+#welcome{container-type:size;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#153349,#020d19 77%);text-align:center}
+#welcome h1{font:800 clamp(28px,11cqh,128px)/1.1 "Segoe UI",sans-serif;letter-spacing:.13em;margin:.2em 0 .24em .13em}
+#spec{color:var(--ice);font:700 clamp(11px,3.3cqh,17px) Consolas,monospace;letter-spacing:.14em}
+#welcome .intro{margin:0 0 clamp(10px,5cqh,32px);font-size:clamp(13px,4.2cqh,22px);line-height:1.35;font-weight:500;color:#d8e9f1}
+#boot{background:var(--ice);color:#031320;padding:0 22px;min-height:44px;border-radius:12px;font-weight:750}
+#progress{margin:clamp(7px,2.8cqh,16px) 0 0;font-size:clamp(11px,3.25cqh,16px);color:#bbd1de}
+.project-links{display:flex;gap:clamp(12px,6cqh,36px);margin-top:clamp(4px,2cqh,18px)}
+.project-links,#saved-games{font-size:clamp(12px,3.6cqh,17px)}
+.project-links a,#saved-games{display:flex;align-items:center;gap:.45em;min-height:44px;text-decoration:underline;text-underline-offset:.22em}
+.project-links a{color:#c2dce8}
+.project-links a:hover,.project-links a:focus-visible,#saved-games{color:var(--ice)}
+.project-links svg{width:1.25em;height:1.25em;color:var(--ice)}
+#saved-games:not([hidden])+nav{margin-top:0}
+@container(min-height:400px){
+ #boot{min-height:52px;padding-inline:28px;font-size:17px}
+}
+@container(max-height:290px){
+ #welcome h1{margin-block:.1em .15em;font-size:11cqh}
+ #welcome .intro{margin-bottom:3cqh;line-height:1.25}
+ #welcome a,#saved-games{min-height:13cqh}
+}
 #controller,#save-guide,#install{touch-action:pan-y;overscroll-behavior:contain;overflow-y:auto}
 #fps{position:absolute;z-index:2;left:50%;transform:translateX(-50%);top:1%;padding:.22em .65em;border-radius:5px;background:#020c15eb;color:var(--ice);font:700 clamp(11px,3dvh,17px) Consolas,monospace;pointer-events:none}
 #fps.slow{color:var(--amber)}
@@ -309,7 +328,6 @@ dialog button{min-height:42px;flex:1;font-size:11px;letter-spacing:.02em}
 #right .keypad:has(#navigation[hidden]) #digits{grid-row:span 2}
 #navigation [data-keycode=Enter]{color:var(--ice)}
 #other-keys button:last-child:nth-child(odd){grid-column:1/-1}
-#saved-games{font-size:clamp(12px,3dvh,15px);color:var(--ice);margin:0 0 1em;gap:6px;text-decoration:underline}
 #save-guide{background:#071420;width:min(90vw,480px)}
 #save-guide p{margin:8px 0;color:#c9dbe4}
 #save-guide b{color:var(--white)}
