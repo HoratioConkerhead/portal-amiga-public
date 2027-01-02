@@ -70,6 +70,8 @@ The first-person escape is in rooms **20–24**. All 2D entries are cyan. Each s
 | End animation | W twice | 3 |
 | End credits | W once | 3 |
 
+To cancel an F1 disk prompt, leave Disk 1 in DF0 or put it back. Wait for the drive to finish reading, then left-click to return to the title. This can take a few seconds in the browser.
+
 </details>
 
 ## Choosing your escape
