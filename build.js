@@ -88,7 +88,7 @@ for (const size of [32,48,180,192,512]) {
   const file = 'icons/amiga-portal-' + size + '.png'
   cpSync('play/' + file, join(player,file))
 }
-for (const file of ['monitor.webp','style.css','desktop.css','crt.glsl','amiga.js','runtime.js','room.js','sticks.js','amiga.png','mobile.webmanifest','status.js','checkpoints.js','gamepad.js']) {
+for (const file of ['monitor.webp','style.css','desktop.css','crt.glsl','crt.js','amiga.js','runtime.js','room.js','sticks.js','amiga.png','mobile.webmanifest','status.js','checkpoints.js','gamepad.js']) {
   cpSync('play/' + file, player + '/' + file)
 }
 // Source pages link to the current release. Substitute the requested disk

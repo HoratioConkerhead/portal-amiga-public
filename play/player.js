@@ -1,4 +1,5 @@
-import {bootAmiga} from './amiga.js?v=3'
+import {bootAmiga} from './amiga.js?v=4'
+import {testCard} from './crt.js?v=1'
 import {sticks} from './sticks.js?v=8'
 import {monitor} from './status.js?v=7'
 import {gamepad} from './gamepad.js'
@@ -36,7 +37,21 @@ function startPlayer(){
   const sliders=new Map([[aim,'amiga.touch.aim.v1'],[walk,'amiga.touch.walk.v1'],[pad,'amiga.touch.trackpad.v2']])
   const fpsKey='amiga.touch.fps.v1'
   const saved=new Map()
-  let showFPS=false
+  let showFPS=false,warnedStorage=false
+  function remember(key,value){
+    try{localStorage.setItem(key,value)}
+    catch{
+      if(!warnedStorage)flash('Storage unavailable · Settings last until you reload',3200)
+      warnedStorage=true
+    }
+  }
+  function sensitivity(slider,save=true){
+    saved.set(slider,slider.valueAsNumber)
+    const label=slider.value+'%'
+    slider.previousElementSibling.textContent=label
+    slider.setAttribute('aria-valuetext',label)
+    if(save)remember(sliders.get(slider),slider.value)
+  }
   for(const [slider,key] of sliders){
     let value=Number(slider.defaultValue)
     try{
@@ -46,7 +61,9 @@ function startPlayer(){
         : Number(raw)
       if(stored>=Number(slider.min)&&stored<=Number(slider.max)&&stored%Number(slider.step)===0)value=stored
     }catch{}
-    saved.set(slider,value)
+    slider.value=value
+    sensitivity(slider,false)
+    slider.oninput=()=>sensitivity(slider)
   }
   try {
     showFPS=localStorage.getItem(fpsKey)==='true'
@@ -147,13 +164,14 @@ function startPlayer(){
   }
   const defaults={bezel:true,fx:true,curve:true,saturation:112,white:6500,mask:24,profile:'slot'}
   const storageKey='amiga.touch.display.v1'
-  let settings={...defaults},lastMode={bezel:true,fx:true},picture
+  let settings={...defaults},lastMode={bezel:true,fx:true},picture,preview
   try{Object.assign(settings,JSON.parse(localStorage.getItem(storageKey)))}catch{}
-  function display(){
+  function display(save=true){
     const {bezel,fx,profile}=settings
     game.classList.toggle('crt',bezel)
     game.classList.toggle('filtered',fx)
     picture?.(settings)
+    if(tuning)preview?.show(settings)
     pressed($('#crt'),bezel||fx)
     for(const b of all('[data-key]'))pressed(b,settings[b.dataset.key])
     $('[data-key="curve"]').disabled=!fx
@@ -166,7 +184,7 @@ function startPlayer(){
       el.value=settings[el.id]
       el.previousElementSibling.textContent=el.value+(el.id==='white'?' K':'%')
     }
-    if(!tuning)try{localStorage.setItem(storageKey,JSON.stringify(settings))}catch{}
+    if(save)remember(storageKey,JSON.stringify(settings))
   }
   $('#reset').onclick=()=>{settings={...defaults};display()}
   $('#crt').onclick=()=>{
@@ -182,25 +200,25 @@ function startPlayer(){
     settings[k]=!settings[k]
     display()
   }
-  for(const b of all('[data-profile]'))b.onclick=()=>{settings.profile=b.dataset.profile;display()}
+  for(const b of all('[data-profile]'))b.onclick=()=>{
+    settings.profile=b.dataset.profile
+    display()
+    if(settings.mask===0)flash('Raise Mask above 0% to see the pattern')
+  }
   for(const el of all('#crt-options input'))el.oninput=()=>{settings[el.id]=el.valueAsNumber;display()}
-  display()
+  display(false)
   if(!desktop)cacheRoom(game,$('#frame'))
-  function updateSensitivity(){
-    for(const slider of sliders.keys()){
-      const value=slider.value+'%'
-      slider.previousElementSibling.textContent=value
-      slider.setAttribute('aria-valuetext',value)
+  $('#aim-default').onclick=()=>{
+    for(const slider of [walk,desktop?aim:pad]){
+      slider.value=slider.defaultValue
+      sensitivity(slider)
     }
   }
-  for(const slider of sliders.keys())slider.oninput=updateSensitivity
-  $('#aim-default').onclick=()=>{
-    for(const slider of [walk,desktop?aim:pad])slider.value=slider.defaultValue
-    updateSensitivity()
-  }
+  pressed($('#fps-toggle'),showFPS)
   $('#fps-toggle').onclick=()=>{
-    const b=$('#fps-toggle')
-    pressed(b,b.getAttribute('aria-pressed')!=='true')
+    showFPS=!showFPS
+    pressed($('#fps-toggle'),showFPS)
+    if(!compare)remember(fpsKey,String(showFPS))
   }
   $('#web-build').textContent=webBuild==='local'?'Local build':'Web build #'+webBuild
   const buildStatus=$('#build-status')
@@ -226,56 +244,35 @@ function startPlayer(){
       // Offline or closed. The running build is still known.
     }finally{clearTimeout(timeout)}
   }
-  // Keep the Amiga picture live while adjusting the CRT. Back commits the
-  // preview, while a tap on the picture or keyboard Escape cancels it.
-  let originalPicture
-  function tune(on,apply=false){
+  // Each control takes effect as it changes. All exits just close the panels.
+  function tune(on){
     input.reset()
     if(on){
       if(document.pointerLockElement)document.exitPointerLock()
-      originalPicture={...settings}
-      for(const [slider,value] of saved)slider.value=value
-      pressed($('#fps-toggle'),showFPS)
+      if(!running&&!$('#boot').disabled){
+        preview??=testCard($('#welcome'))
+        preview.show(settings)
+      }
       $('#engine-info').textContent='PUAE · PAL · 50 Hz'+(running?' · '+engineName():'')
-      updateSensitivity()
       checkBuild()
     }else{
+      preview?.hide()
       buildCheck?.abort()
-      if(apply){
-        for(const slider of sliders.keys())saved.set(slider,slider.valueAsNumber)
-        showFPS=$('#fps-toggle').getAttribute('aria-pressed')==='true'
-        try{
-          for(const [slider,key] of sliders)if(!desktop||slider!==pad)localStorage.setItem(key,slider.value)
-          if(!compare)localStorage.setItem(fpsKey,String(showFPS))
-        }catch{}
-      }else settings=originalPicture
     }
     tuning=on
     document.body.classList.toggle('tuning',on)
     $('#adjust').setAttribute('aria-expanded',String(on))
     $('#frame').inert=on
-    if(!on){
-      display()
-      if(running)unlock()
-    }
+    if(!on&&running)unlock()
     reveal()
   }
-  $('#adjust').onclick=()=>tune(!tuning,true)
+  $('#adjust').onclick=()=>tune(!tuning)
   game.addEventListener('click',e=>{
     if(tuning&&!e.target.closest('aside'))tune(false)
   },true)
-  let controllerValue
-  $('#pad-help').onclick=()=>{
-    controllerValue=aim.value
-    show(controller)
-  }
-  $('#pad-back').onclick=()=>{
-    controllerValue=aim.value
-    controller.close()
-  }
+  $('#pad-help').onclick=()=>show(controller)
+  $('#pad-back').onclick=()=>controller.close()
   controller.addEventListener('close',()=>{
-    aim.value=controllerValue
-    updateSensitivity()
     $('#pad-help').focus({preventScroll:true})
   })
 
@@ -437,6 +434,8 @@ function startPlayer(){
     $('#boot').onclick=()=>location.reload()
   }
   async function start(){
+    preview?.dispose()
+    preview=null
     $('#boot').disabled=true
     $('#boot').textContent='Loading…'
     $('#progress').textContent='Fetching PUAE and three disks'

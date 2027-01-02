@@ -37,9 +37,11 @@ On iPhone, [open the player in Safari](https://horatioconkerhead.github.io/porta
 
 On a phone, turn to landscape. Move with the left stick and swipe anywhere on the **right half of the screen** to aim, including over the Amiga picture. You can swipe across buttons without activating them. Lift your thumb to hold the aim. Tap Blue or Orange to fire a portal. When carrying something, the buttons change to Nudge and Drop.
 
-Use **Options** to adjust Walk and Trackpad sensitivity, view the connected controller and switch on **Emulator FPS**. The touch trackpad starts at 100% and adjusts from 4% to 200%. A paired DualShock 4 or other standard controller uses its right stick to aim. **Back** keeps your changes. Tap the picture to cancel.
+Use **Options** to adjust Walk and Trackpad sensitivity, view the connected controller and switch on **Emulator FPS**. The touch trackpad starts at 100% and adjusts from 4% to 200%. A paired DualShock 4 or other standard controller uses its right stick to aim. Changes take effect and save on this device as you make them. Tap the picture, press **Back** or use **Esc** to return.
 
-The CRT controls are on the right. If emulation is slow, turn off **Bezel** to keep the CRT effect with less work for the browser. The main **CRT** button switches off both for a full-height 4:3 picture. Emulator FPS measures PAL frames. The game can redraw less often. F3 shows the game frame rate in A1200 3D rooms.
+The CRT controls are on the right. Open **Options** before starting the Amiga to see a test card, or adjust the live picture during play. **1084S** has staggered slots and **Grille** has continuous vertical RGB stripes. Try **Mask** at 50% and compare the grey steps. Set it to 0% to remove the pattern while keeping the other picture controls.
+
+If emulation is slow, turn off **Bezel** to keep the CRT effect with less work for the browser. The main **CRT** button switches off both for a full-height 4:3 picture. Emulator FPS measures PAL frames. The game can redraw less often. F3 shows the game frame rate in A1200 3D rooms.
 
 The **Web build** number in Options identifies the player you are running. **Current** means it matches the published player. An amber number indicates a newer build. Reopen the app after you finish playing to pick it up. If the check cannot reach the site, only the running number appears. The game version on the start screen is separate.
 

@@ -4,6 +4,7 @@ import { testDispatch } from './test-dispatch.js'
 import { testTrackpad } from './test-trackpad.js'
 import { testCheckpoints } from './test-checkpoints.js'
 import { testApp } from './test-app.js'
+import { testCRT } from './test-crt.js'
 import { browser, server, waitForScreen } from './browser-test.js'
 import { hasKnownLayout } from './play/status.js'
 
@@ -75,6 +76,11 @@ async function desktop(model) {
     await page.click('[data-profile="grille"]')
     await page.fill('#white','7600')
     await snap('display')
+    await page.keyboard.press('Escape')
+    assert(await page.isHidden('#crt-options'))
+    await click('#adjust')
+    assert.equal(await page.inputValue('#white'),'7600')
+    assert.equal(await page.getAttribute('[data-profile=grille]','aria-pressed'),'true')
     await page.click('#reset')
     assert.equal(await page.locator('#aim-mode,#sound,#resume,#done,#pause,#display-label').count(),0)
     assert(await page.isVisible('#sensitivity'))
@@ -189,21 +195,51 @@ async function mobileOptions() {
     assert.equal(await slider.getAttribute('step'),'1')
     await slider.fill('55')
     await tap('[data-key=bezel]')
+    await tap('[data-profile=grille]')
+    await page.fill('#mask','68')
+    await tap('#fps-toggle')
     await tap('#pad-help')
     assert(await page.isVisible('#controller'))
     assert.equal(await stick.inputValue(),'40')
     await stick.fill('75')
+    // Nothing has been dismissed yet. Even suspending the app here should
+    // leave all settings (including the controller dialog) saved.
+    const prefs=await page.evaluate(()=>({
+      display:JSON.parse(localStorage.getItem('amiga.touch.display.v1')),
+      fps:localStorage.getItem('amiga.touch.fps.v1'),
+      trackpad:localStorage.getItem('amiga.touch.trackpad.v2'),
+      stick:localStorage.getItem('amiga.touch.aim.v1')
+    }))
+    assert.equal(prefs.display.bezel,false)
+    assert.equal(prefs.display.profile,'grille')
+    assert.equal(prefs.display.mask,68)
+    assert.equal(prefs.fps,'true')
+    assert.equal(prefs.trackpad,'55')
+    assert.equal(prefs.stick,'75')
     await page.touchscreen.tap(35,34)
     assert(await page.isHidden('#controller'))
     assert(await page.isVisible('#controls-options'))
     assert.equal(await slider.inputValue(),'55')
     await outside()
-    assert(await page.isVisible('#game.crt'))
+    assert(await page.isVisible('#game:not(.crt)'))
+    assert(await page.isHidden('#controls-options'))
+    assert(await page.isEnabled('#boot'))
     assert(await page.isVisible('#look.trackpad'))
     await options()
-    assert.equal(await slider.inputValue(),'100')
+    assert.equal(await slider.inputValue(),'55')
     assert(await slider.isVisible())
-    assert.equal(await stick.inputValue(),'40')
+    assert.equal(await stick.inputValue(),'75')
+    assert.equal(await page.inputValue('#mask'),'68')
+    assert.equal(await page.getAttribute('[data-profile=grille]','aria-pressed'),'true')
+    assert.equal(await page.getAttribute('#fps-toggle','aria-pressed'),'true')
+    await page.reload()
+    await options()
+    assert.equal(await page.inputValue('#mask'),'68')
+    assert.equal(await page.getAttribute('[data-key=bezel]','aria-pressed'),'false')
+    assert.equal(await page.getAttribute('[data-profile=grille]','aria-pressed'),'true')
+    assert.equal(await stick.inputValue(),'75')
+    await tap('#reset')
+    await tap('#fps-toggle')
     assert.equal(await page.inputValue('#walk-sensitivity'),'50')
     const rect=await slider.boundingBox()
     await page.mouse.move(rect.x+rect.width*.4,rect.y+rect.height/2)
@@ -217,7 +253,7 @@ async function mobileOptions() {
     await tap('#pad-back')
     await page.fill('#walk-sensitivity','75')
     await tap('#fps-toggle')
-    await options()
+    // Reload with Options still open to catch deferred writes.
     await page.evaluate(()=>localStorage.setItem('amiga.touch.look.v1','stick'))
     await page.reload()
     assert(await page.isVisible('#look.trackpad'),'Ignore retired touch stick preference')
@@ -227,6 +263,8 @@ async function mobileOptions() {
     assert.equal(await slider.inputValue(),'145')
     assert.equal(await page.inputValue('#walk-sensitivity'),'75')
     assert.equal(await page.getAttribute('#fps-toggle','aria-pressed'),'true')
+    assert.equal(await page.inputValue('#mask'),'24')
+    assert.equal(await page.getAttribute('[data-profile=slot]','aria-pressed'),'true')
     await page.screenshot({path:'dist/checks/mobile-aim.png'})
     for(const [width,height] of [[568,320],[667,375],[844,290]]){
       await page.setViewportSize({width,height})
@@ -305,6 +343,18 @@ async function mobileOptions() {
     await options()
     assert.equal(await slider.inputValue(),'100')
     assert.equal(await page.evaluate(()=>localStorage.getItem('amiga.touch.trackpad.v2')),'100')
+    await outside()
+    await page.evaluate(()=>{
+      Storage.prototype.setItem=()=>{throw new DOMException('Storage blocked','SecurityError')}
+    })
+    await options()
+    await slider.fill('88')
+    await page.fill('#mask','37')
+    assert.match(await page.textContent('#feedback'),/until you reload/)
+    await outside()
+    await options()
+    assert.equal(await slider.inputValue(),'88')
+    assert.equal(await page.inputValue('#mask'),'37')
     await outside()
     assert.deepEqual(failures,[])
     console.log('Passed phone options, saved sensitivities, controller, safe areas and standalone checks')
@@ -562,6 +612,11 @@ async function mobile() {
       await page.locator('#white').fill('8000')
       await checkPicture(page,[.12,.46875,.24,1])
       await snap(model+'-display')
+      await page.tap('[data-profile="grille"]')
+      await page.touchscreen.tap(422,195)
+      assert.equal(await page.getAttribute('#adjust','aria-expanded'),'false')
+      await checkPicture(page,[.12,.46875,-.24,1])
+      await page.tap('#adjust')
       await page.tap('#reset')
       await page.touchscreen.tap(gear.x,gear.y)
       assert.equal(await page.getAttribute('#adjust','aria-expanded'),'false')
@@ -597,6 +652,7 @@ async function mobile() {
 }
 try {
   await testApp(browser,'http://127.0.0.1:'+server.address().port+'/')
+  await testCRT(browser,'http://127.0.0.1:'+server.address().port+'/')
   await testDispatch(browser,'http://127.0.0.1:'+server.address().port+'/play/')
   await testTrackpad(browser,'http://127.0.0.1:'+server.address().port+'/')
   await mobileOptions()
