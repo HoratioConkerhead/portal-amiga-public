@@ -25,7 +25,7 @@ export function equipment(ram,model,version) {
   return word(ram,map.both)===1?'both':'blue'
 }
 
-export function monitor({core,model,version,enabled,active,bezel,crt,notify,prefix=''}){
+export function monitor({core,model,version,enabled,active,bezel,crt,notify,syncSlots,prefix=''}){
   const fps=document.querySelector('#fps')
   let then=0,frames=0,slow=0,warned=false,mode,ram
   function label(id,name,icon,locked){
@@ -49,13 +49,14 @@ export function monitor({core,model,version,enabled,active,bezel,crt,notify,pref
   render(hasKnownLayout(version)?'none':'unknown')
   const sample=()=>{
     fps.hidden=!enabled()||!active()
+    if(active()&&(hasKnownLayout(version)||syncSlots)){
+      if(!ram?.byteLength)ram=core.EmulatorJSGetMemoryData?.('RETRO_MEMORY_SYSTEM_RAM')
+      syncSlots?.(ram)
+      if(hasKnownLayout(version))render(equipment(ram,model,version))
+    }
     if(!active()){
       then=slow=0
       return
-    }
-    if(hasKnownLayout(version)){
-      if(!ram?.byteLength)ram=core.EmulatorJSGetMemoryData?.('RETRO_MEMORY_SYSTEM_RAM')
-      render(equipment(ram,model,version))
     }
     if(!enabled()){then=slow=0;warned=false;return}
     const now=performance.now()
@@ -74,12 +75,16 @@ export function monitor({core,model,version,enabled,active,bezel,crt,notify,pref
       slow=rate<43?slow+elapsed:0
       if(slow>=6000&&!warned){
         warned=true
-        const tip=bezel()?'Try turning Bezel off in Display':crt()?'Try turning CRT off':
+        const tip=bezel()?'Try turning Bezel off in Options':crt()?'Try turning CRT off':
           model==='A1200'?'The A500 needs less CPU':'Try closing other tabs'
         notify('Low FPS · '+tip,5000)
       }
     }
   }
+  // Flush a just-selected slot before iOS suspends an installed app.
+  const flush=()=>syncSlots?.(ram)
+  window.addEventListener('pagehide',flush)
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()})
   sample()
   setInterval(sample,250)
   // Reuse the live Chip RAM view. Both machines count complete

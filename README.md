@@ -23,13 +23,25 @@ Choose **Start Amiga**, wait for the title, then press **Enter**. Click the pict
 
 On iPhone, [open the player in Safari](https://horatioconkerhead.github.io/portal-amiga-public/play/mobile.html) and choose **Share → Add to Home Screen**. Keep **Open as Web App** on if shown. Tap **Amiga Portal** to play without browser tabs.
 
-Open **Esc** on a phone or **Options** on desktop to see the **Web build** number. **Current** means it matches the published player. An amber number shows a newer build you can pick up by reopening the app after you finish playing. If the check cannot reach the site, only the running number appears. The game version on the start screen is separate.
+**Esc** sends Escape to the Amiga. In a 3D room, tap it to pause, then tap **Keys** to show the extra keys beside the picture. Tap **Keys** again to return to play controls. **More** includes the remaining shortcuts and a number pad. On a PC, press Esc to release the captured mouse first.
 
-On a phone, turn to landscape. Move with the left stick and swipe anywhere on the **right half of the screen** to aim, including over the Amiga picture. You can swipe across buttons without activating them. Lift your thumb to hold the aim. Tap Blue or Orange to fire a portal. When carrying something, the buttons change to Nudge and Drop. To release all controls without restarting the Amiga, tap **Esc → Resume**.
+### Saving in the browser
 
-Tap **Esc → Aim with** to choose **Trackpad** or **Stick**. Trackpad starts at 100% and adjusts from 4% to 200%. The new 100% feels like the old 250%. Saved settings keep their previous speed. Each mode remembers its own sensitivity when you tap **Save and resume**. Esc also has a keypad for loading codes. A paired DualShock 4 or other standard controller always uses its right stick to aim.
+- **Save** from a 3D room with **Esc → Keys → S**. Note the four-digit code, then choose **1**, **2** or **3**. This replaces the slot.
+- **Load** at the title with **Keys → L** or in a 3D room with **Esc → Keys → L**. Choose a slot, check the destination and press **Y**. You start at the room entrance.
+- **Use a code** by choosing **C** after **L**. On the touch keypad, type or paste all four digits into the phone’s number field and tap **Enter**. Press **Y** in the game to confirm.
 
-**Options → FPS** shows the emulator’s PAL frame rate. The game can draw fewer frames even at full emulation speed. On the A1200, F3 shows the game’s own frame rate in 3D chambers. If the emulator struggles, open Display and turn off **Bezel** to keep the CRT effect. The main **CRT** button switches off both for a full-height 4:3 picture.
+**Keep your codes somewhere else too.** The web player remembers the three game slots on this device and shares them between the A500 and A1200 in the same browser or installed app. Choose **Keys → Saves → Copy codes**. Clearing site data, private browsing or removing the app can erase local saves. If a write fails, the new code is marked **Session only**. On the platform stages and in the final battle, write down the code shown when paused and load it from Disk 1.
+
+### Player options
+
+On a phone, turn to landscape. Move with the left stick and swipe anywhere on the **right half of the screen** to aim, including over the Amiga picture. You can swipe across buttons without activating them. Lift your thumb to hold the aim. Tap Blue or Orange to fire a portal. When carrying something, the buttons change to Nudge and Drop.
+
+Use **Options** to adjust Walk and Trackpad sensitivity, view the connected controller and switch on **Emulator FPS**. The touch trackpad starts at 100% and adjusts from 4% to 200%. A paired DualShock 4 or other standard controller uses its right stick to aim. **Back** keeps your changes. Tap the picture to cancel.
+
+The CRT controls are on the right. If emulation is slow, turn off **Bezel** to keep the CRT effect with less work for the browser. The main **CRT** button switches off both for a full-height 4:3 picture. Emulator FPS measures PAL frames. The game can redraw less often. F3 shows the game frame rate in A1200 3D rooms.
+
+The **Web build** number in Options identifies the player you are running. **Current** means it matches the published player. An amber number indicates a newer build. Reopen the app after you finish playing to pick it up. If the check cannot reach the site, only the running number appears. The game version on the start screen is separate.
 
 [How the site is tested and deployed](PUBLISHING.md) · [Emulator source and credits](PUBLISHING.md#components)
 
@@ -38,7 +50,7 @@ Tap **Esc → Aim with** to choose **Trackpad** or **Stick**. Trackpad starts at
 1. Unzip the set for your Amiga. In an emulator, select PAL and one normal-speed floppy drive. The tested configurations use Kickstart 1.3 on the A500 and 3.0 on the A1200. Supply your own ROM.
 2. Boot Disk 1 in DF0: and press **Enter** at the title. The first chamber starts with a countdown.
 3. Use **WASD** to move, the **mouse** to look and aim, **Space** to jump and **E** to pick up or drop a cube. Use the mouse buttons to fire portals as you acquire them. Press **Esc** to pause.
-4. To save a room checkpoint in 3D, press **Esc** then **S**. Keep the four-digit code if you want to resume after a reboot. The three session slots clear at reboot. At the title, press **L**, then **C**, type the code and press **Enter**, then **Y**. You resume at the room entrance.
+4. To save a room checkpoint in 3D, press **Esc** then **S**. Keep the four-digit code if you want to resume after a reboot. On the downloadable disks, the three session slots clear at reboot. At the title, press **L**, then **C**, type the code and press **Enter**, then **Y**. You resume at the room entrance.
 
 <details>
 <summary>Jump to a chamber for testing</summary>

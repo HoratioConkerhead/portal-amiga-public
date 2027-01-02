@@ -1,6 +1,6 @@
 // PUAE consumes physical keyboard codes and relative mouse motion on the canvas.
 export function sticks(canvas, ready, unlock, sensitivity, walkSensitivity,
-                       trackpadSensitivity=()=>0, clock=()=>({time:performance.now()})) {
+                       trackpadSensitivity=()=>2.5, clock=()=>({time:performance.now()})) {
   const active = new Map()
   const down = new Set()
   const pending = new Map()
@@ -68,8 +68,6 @@ export function sticks(canvas, ready, unlock, sensitivity, walkSensitivity,
     move(x,y)
   }
   function aim(now) {
-    // Stop a lost thumb before applying another frame of continuous turn.
-    if (active.size) checkCaptures()
     if (!frame) return
     const dt=Math.max(0,Math.min(50,now-last))/1000
     last=now
@@ -90,7 +88,7 @@ export function sticks(canvas, ready, unlock, sensitivity, walkSensitivity,
       send('KeyW',y < -threshold)
       send('KeyS',y > threshold)
     } else if (size<=.13) {
-      // Only the cap springs back. Never send a compensating mouse movement.
+      // A centred physical stick should stop motion at the last aim point.
       cancelAnimationFrame(frame)
       frame=vx=vy=dx=dy=0
     } else {
@@ -186,10 +184,9 @@ export function sticks(canvas, ready, unlock, sensitivity, walkSensitivity,
       const cap=el.querySelector('.cap')
       const code=el.dataset.code || 'mouse'+el.dataset.mouse
       const input={el,cap,code,start:performance.now(),touch:e.pointerType==='touch'}
-      const gain=el.id==='look'&&trackpadSensitivity()
-      if (gain>0) {
+      if (el.id==='look') {
         steer(el,0,0)
-        input.pad={gain,startX:e.clientX,startY:e.clientY,x:0,y:0}
+        input.pad={gain:trackpadSensitivity(),startX:e.clientX,startY:e.clientY,x:0,y:0}
       }
       active.set(id,input)
       if (!captureTimer) captureTimer=setInterval(checkCaptures,150)

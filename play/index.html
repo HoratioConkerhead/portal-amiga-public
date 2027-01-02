@@ -14,8 +14,8 @@
 <meta name="version" content="v0.51">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/amiga-portal-32.png">
 <link rel="icon" type="image/png" sizes="48x48" href="icons/amiga-portal-48.png">
-<link rel="stylesheet" href="style.css?v=8">
-<link rel="stylesheet" href="desktop.css?v=1">
+<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="desktop.css?v=2">
 <script defer src="puae_libretro.js?v=2"></script>
 <script type="module" src="player.js?web=__WEB_BUILD__"></script>
 <body>
@@ -27,6 +27,9 @@ document.body.classList.add(touchLayout==='touch'||(touchLayout!=='desktop'&&coa
 </script>
 <svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
 <defs>
+ <symbol id="arrow" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+ <symbol id="restore" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.3 8.3 0 1 1 1 7"/></symbol>
+ <symbol id="keyboard" viewBox="0 0 24 24"><rect x="1.5" y="5" width="21" height="14" rx="2"/><path d="M5.5 9h.1m4.2 0h.1m4.2 0h.1m4.2 0h.1M5.5 12h.1m4.2 0h.1m4.2 0h.1m4.2 0h.1M8 15h8"/></symbol>
  <clipPath id="glassCutout" clipPathUnits="objectBoundingBox"><path d="M .017 .046 Q .019 .030 .036 .028 Q .50 -.014 .963 .031 Q .98 .032 .982 .051 Q 1.015 .5 .98 .944 Q .979 .959 .96 .962 Q .50 1.025 .036 .961 Q .017 .96 .016 .94 Q -.010 .5 .017 .046 Z"/></clipPath>
  <symbol id="hand" viewBox="0 0 32 32"><path d="M9 26c-2-1-6-8-6-10 .1-1.9 2.5-2.5 3.7-1l3.2 4V8a2 2 0 0 1 4 0v7-10a2 2 0 0 1 4 0v10-8a2 2 0 0 1 4 0v9-6a2 2 0 0 1 4 0v10c0 4-2.2 6.7-4 8H12Z"/><path d="M14 19h5m-2.5-2.5v5"/></symbol>
  <symbol id="portal" viewBox="0 0 32 32"><g transform="rotate(19 16 16)"><ellipse cx="16" cy="16" rx="8.4" ry="13.5" stroke-width="2.5"/><path d="M17 6c-4 0-6 7-6 11m10-3c0 5-2 10-5 12M4 17v-1m24-2v1M7 5v-1m18 23v1" stroke-width="1.3"/></g></symbol>
@@ -42,12 +45,9 @@ document.body.classList.add(touchLayout==='touch'||(touchLayout!=='desktop'&&coa
 <main class="crt" id="game" aria-label="Amiga player">
  <aside id="left">
   <div class="row system">
-   <button id="escape" aria-label="Esc · Pause and options" aria-haspopup="dialog"><svg viewBox="0 0 16 18"><path stroke-width="3.5" d="M4 3v12m8-12v12"/></svg><span class="touch-only">Esc</span><span class="desktop-only">Options</span></button>
-   <h2 id="display-label">Display <small>4:3</small></h2>
-   <button id="adjust" aria-label="Display settings" title="Display settings" aria-expanded="false">
-    <svg viewBox="0 0 24 24"><path d="M3 5h3m4 0h11M3 12h11m4 0h3M3 19h4m4 0h10"/><circle cx="8" cy="5" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="9" cy="19" r="2"/></svg>
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
-   </button>
+   <button id="escape" title="Send Esc to the Amiga" disabled><svg viewBox="0 0 16 18" aria-hidden="true"><path stroke-width="3.5" d="M4 3v12m8-12v12"/></svg>Esc</button>
+   <button id="adjust" aria-expanded="false" aria-controls="controls-options crt-options"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h3m4 0h11M3 12h11m4 0h3M3 19h4m4 0h10"/><circle cx="8" cy="5" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="9" cy="19" r="2"/></svg>Options</span><span><svg aria-hidden="true"><use href="#arrow"/></svg>Back</span></button>
+   <button id="saves" aria-haspopup="dialog"><span><svg aria-hidden="true"><use href="#disk"/></svg>Saves</span><small id="save-note" role="status">Keep your code</small></button>
    <button id="quick-switch" class="switch-model" aria-haspopup="dialog"><span class="running"></span><strong></strong></button>
   </div>
   <div class="row action">
@@ -59,16 +59,24 @@ document.body.classList.add(touchLayout==='touch'||(touchLayout!=='desktop'&&coa
   </button>
   <div class="row bottom">
    <button id="duck" data-code="ControlLeft" aria-label="Hold to crouch" title="Crouch"><svg viewBox="0 0 32 32" stroke-width="2.8"><circle cx="20" cy="7" r="3" fill="currentColor" stroke="none"/><path d="M15.5 12L8 20l10 1 4 7h4m-10-16 4 6 7-1M8 20l3 6-7 1M4 4h8"/></svg></button>
-   <button id="jump" data-code="Space"><svg viewBox="0 0 24 24" stroke-width="2.5"><path d="M12 21V4m-7 7 7-7 7 7"/></svg>Jump</button>
+   <button id="jump" data-code="Space" aria-label="Jump" title="Jump"><svg viewBox="0 0 32 32" stroke-width="2.6" aria-hidden="true"><circle cx="18" cy="5" r="3" fill="currentColor" stroke="none"/><path d="m6 12 7 2 5-4 6 1 4-6M18 10l-4 9 8 2 3 6m-11-8-5 6-5-3"/></svg></button>
   </div>
-  <section class="tune" aria-label="Display settings">
-   <button data-key="bezel">Bezel</button>
-   <button data-key="fx">CRT effect</button>
-   <button data-key="curve">Curve</button>
-   <button id="reset">Reset</button>
-   <button class="switch-model" aria-haspopup="dialog"></button>
+  <section id="controls-options" class="tune" aria-label="Control settings">
+   <header><h2>Sensitivity</h2><button id="aim-default" aria-label="Reset sensitivities" title="Reset sensitivities"><svg><use href="#restore"/></svg></button></header>
+   <label for="walk-sensitivity">Walk<output for="walk-sensitivity"></output>
+    <input type="range" id="walk-sensitivity" min="25" max="150" step="5" value="50"></label>
+   <label class="touch-only" for="trackpad-sensitivity">Trackpad<output for="trackpad-sensitivity"></output>
+    <input type="range" id="trackpad-sensitivity" min="4" max="200" step="1" value="100"></label>
+   <button id="pad-help" aria-haspopup="dialog">Controller<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+   <button id="fps-toggle" class="toggle" aria-pressed="false">Emulator FPS</button>
+   <footer><span id="web-build"></span><span id="build-status" role="status"></span><span id="engine-info" class="desktop-only"></span></footer>
   </section>
-  <button id="help" class="desktop-only" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><rect x="1.5" y="5" width="21" height="14" rx="2"/><path d="M5.5 9h.1m4.2 0h.1m4.2 0h.1m4.2 0h.1M5.5 12h.1m4.2 0h.1m4.2 0h.1m4.2 0h.1M8 15h8"/></svg>Controls</button>
+  <section class="keypad" aria-label="Game keys">
+   <div id="letters"></div>
+   <div id="other-keys" hidden></div>
+   <button id="bank" aria-controls="other-keys" aria-expanded="false">More</button>
+  </section>
+  <button id="help" class="desktop-only" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2.25c-1.5 1-2 1.25-2 2.75m0 3v.1"/></svg>Controls</button>
  </aside>
  <div id="display">
   <div id="frame">
@@ -78,6 +86,7 @@ document.body.classList.add(touchLayout==='touch'||(touchLayout!=='desktop'&&coa
     <h1>PORTAL</h1>
     <button id="boot">Start Amiga</button>
     <p id="progress" role="status">AROS Kickstart · Three disks</p>
+    <button id="saved-games" aria-haspopup="dialog" hidden>Checkpoints on this device</button>
     <a href="../">Showcases &amp; disks</a>
    </div>
   </div>
@@ -87,6 +96,7 @@ document.body.classList.add(touchLayout==='touch'||(touchLayout!=='desktop'&&coa
   <div class="row system">
    <button id="crt" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="3"/><path d="M7 9h10M7 13h10M9 21h6"/></svg>CRT</button>
    <button id="expand" aria-label="Full screen"><svg><use href="#corners"/></svg></button>
+   <button id="keys" aria-controls="letters navigation digits" aria-expanded="false" disabled><svg aria-hidden="true"><use href="#keyboard"/></svg>Keys</button>
   </div>
   <div class="row action">
    <button id="primary" class="locked" data-mouse="0"><svg><use href="#lock"/></svg><span class="name">Blue</span></button>
@@ -94,14 +104,18 @@ document.body.classList.add(touchLayout==='touch'||(touchLayout!=='desktop'&&coa
   </div>
   <button class="row stick trackpad" id="look" aria-label="Swipe anywhere on the right half to aim">
    <span id="aim-surface" aria-hidden="true"></span>
-   <svg class="marks"><use href="#ring"/></svg><span class="cap"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.7"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><path d="M12 1v5M1 12h5m6 6v5m6-11h5"/></svg><span>Aim</span><small>Swipe anywhere<br>on the right half</small></span>
+   <span class="cap"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.7"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><path d="M12 1v5M1 12h5m6 6v5m6-11h5"/></svg><span>Aim</span><small>Swipe anywhere<br>on the right half</small></span>
   </button>
   <div class="row bottom" id="disks" aria-label="DF0">
    <button disabled data-disk="1" aria-pressed="true"><svg><use href="#disk"/></svg>Disk 1</button>
    <button disabled data-disk="2" aria-pressed="false"><svg><use href="#disk"/></svg>Disk 2</button>
    <button disabled data-disk="3" aria-pressed="false"><svg><use href="#disk"/></svg>Disk 3</button>
   </div>
-  <section class="tune" aria-label="CRT picture settings">
+  <section id="crt-options" class="tune" aria-label="CRT picture settings">
+   <header><h2>CRT</h2><button id="reset" aria-label="Reset CRT settings" title="Reset CRT settings"><svg><use href="#restore"/></svg></button></header>
+   <button class="toggle" data-key="bezel">Bezel</button>
+   <button class="toggle" data-key="fx">CRT effect</button>
+   <button class="toggle" data-key="curve">Curve</button>
    <div id="profiles" role="group" aria-label="CRT type">
     <button data-profile="slot" title="Commodore 1084S slot mask">1084S</button>
     <button data-profile="grille" title="Aperture grille">Grille</button>
@@ -109,40 +123,51 @@ document.body.classList.add(touchLayout==='touch'||(touchLayout!=='desktop'&&coa
    <label>Colour<output for="saturation"></output><input id="saturation" type="range" min="0" max="150"></label>
    <label>White<output for="white"></output><input id="white" type="range" min="6500" max="9700" step="100"></label>
    <label>Mask<output for="mask"></output><input id="mask" type="range" min="0" max="100"></label>
-   <button id="done">Done</button>
+  </section>
+  <section class="keypad" aria-label="Navigation and number keys">
+   <div id="navigation"></div>
+   <div id="digits" hidden></div>
+   <div id="slot-keys" aria-label="Checkpoint slots"></div>
   </section>
  </aside>
 </main>
-<dialog id="pause" aria-labelledby="pause-heading">
- <header class="option-title"><h2 id="pause-heading">Options</h2><span class="running"></span></header>
- <button class="switch-model" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h17l-4-4M21 16H4l4 4"/></svg><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
- <div id="aim-mode" class="touch-only" role="group" aria-label="Aim with">
-  <span>Aim with</span>
-  <button data-aim="trackpad" aria-pressed="true">Trackpad</button>
-  <button data-aim="stick" aria-pressed="false">Stick</button>
- </div>
- <div id="aim-control">
-  <div><label for="walk-sensitivity">Walk sensitivity</label><output for="walk-sensitivity">50%</output>
-   <input type="range" id="walk-sensitivity" min="25" max="150" step="5" value="50"></div>
-  <div><label for="trackpad-sensitivity">Trackpad sensitivity</label><output for="trackpad-sensitivity">100%</output>
-   <input type="range" id="trackpad-sensitivity" min="4" max="200" step="1" value="100"></div>
-  <div hidden><label for="sensitivity">Stick sensitivity</label><output for="sensitivity">40%</output>
-   <input type="range" id="sensitivity" min="10" max="250" step="5" value="40"></div>
- </div>
- <fieldset class="tools"><button id="aim-default">Reset sliders</button><button id="fps-toggle" aria-pressed="false">FPS</button><button id="sound" aria-pressed="true">Sound</button></fieldset>
- <fieldset><button id="send-esc">Game Esc</button><button id="keys" aria-expanded="false">Keys</button><button id="pad-help" aria-expanded="false">Controller</button></fieldset>
- <fieldset id="extra" hidden></fieldset>
- <div id="pad-guide" hidden>
-  <b id="pad-state">Pair a controller and press a button</b>
-  <p>Left stick moves, right stick aims. L2 fires blue, R2 fires orange. When carrying, L2 nudges and R2 drops.</p>
-  <p>✕ Jump · ○ Crouch · □ Use · △ Enter<br>L1 Game Esc · Options Pause / Resume</p>
- </div>
- <div class="desktop-only" id="engine-info">PUAE · PAL · 50 Hz</div>
- <button id="resume">Resume</button>
+<dialog id="code-entry" aria-labelledby="code-label">
+ <form>
+  <label id="code-label" for="checkpoint-code">Checkpoint code</label>
+  <div>
+   <button type="button" id="cancel-code">Cancel</button>
+   <input id="checkpoint-code" type="text" inputmode="numeric" pattern="[0-9]{4}" enterkeyhint="go" maxlength="4" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="0000" required autofocus>
+   <button id="submit-code" disabled>Enter</button>
+  </div>
+ </form>
+</dialog>
+<dialog id="save-guide" aria-labelledby="saves-title">
+ <header><h2 id="saves-title">Saved checkpoints</h2><button id="saves-back"><svg aria-hidden="true"><use href="#arrow"/></svg>Back</button></header>
+ <p id="save-scope"></p>
+ <ol id="saved-codes"></ol>
+ <p id="save-warning">Saves stay in this browser or app on this device. Clearing site data or removing the app can erase them. Keep a copy of your codes.</p>
+ <p><b>Save</b> in a 3D room with Esc → S → 1, 2 or 3. Saving replaces that slot.</p>
+ <p><b>Load</b> at the title with L or in a 3D room with Esc → L. Choose a slot, then Y. For a code, press C, enter four digits and check the destination before pressing Y.</p>
+ <button id="copy-codes">Copy codes</button>
+ <span id="copy-status" role="status"></span>
+</dialog>
+<dialog id="controller" aria-labelledby="controller-heading">
+ <header><h2 id="controller-heading">Controller</h2><button id="pad-back"><svg aria-hidden="true"><use href="#arrow"/></svg>Back</button></header>
+ <p id="pad-state" role="status">Pair a controller and press a button</p>
+ <label for="sensitivity"><span class="touch-only">Right stick sensitivity</span><span class="desktop-only">Right stick</span><output for="sensitivity"></output>
+  <input type="range" id="sensitivity" min="10" max="250" step="5" value="40"></label>
+ <dl>
+  <dt>Left stick / D-pad</dt><dd>Walk</dd>
+  <dt>Right stick</dt><dd>Aim</dd>
+  <dt>L2 / R2</dt><dd>Blue / orange or nudge / drop</dd>
+  <dt>✕ / ○</dt><dd>Jump / crouch</dd>
+  <dt>□ / △</dt><dd>Pick up or drop / Enter</dd>
+  <dt>L1 / Options</dt><dd>Game Esc / player options</dd>
+ </dl>
 </dialog>
 <dialog id="guide" aria-labelledby="guide-title">
  <h2 id="guide-title">Keyboard &amp; mouse</h2>
- <p>Press Enter at the title. Click the screen to capture the mouse. Press Esc to release it and show the player buttons.</p>
+ <p>Press Enter at the title. Click the screen to capture the mouse. Press Esc to release it, then use Esc for the game menu or Keys for the on-screen keypad.</p>
  <dl>
   <dt>W A S D</dt><dd>Move</dd>
   <dt>Space / Ctrl</dt><dd>Jump / crouch</dd>
@@ -150,9 +175,11 @@ document.body.classList.add(touchLayout==='touch'||(touchLayout!=='desktop'&&coa
   <dt>Mouse</dt><dd>Look around</dd>
   <dt>Left / right click</dt><dd>Fire blue / orange, or nudge / drop</dd>
   <dt>Esc</dt><dd>Game menu when the mouse is free</dd>
-  <dt>Esc then S</dt><dd>Save a checkpoint code</dd>
+  <dt>Esc then S</dt><dd>Save to slot 1, 2 or 3</dd>
+  <dt>L at the title</dt><dd>Choose a slot or press C for a code</dd>
   <dt class="aga-only">F3</dt><dd class="aga-only">Game FPS in 3D chambers</dd>
  </dl>
+ <p>Open Keys → Saves to copy your checkpoint codes. Clearing site data can erase local saves.</p>
  <p>Change disks only when prompted. Keep Disk 1 in for the first-person escape or insert Disk 2 for the side view.</p>
  <button id="guide-back">Back to player</button>
  <footer><a href="../">Showcases &amp; disks</a> · <a href="license.txt" target="_blank" rel="noopener">PUAE licence</a> · <a href="https://github.com/HoratioConkerhead/portal-amiga-public#browser-player" target="_blank" rel="noopener">Source &amp; credits</a></footer>

@@ -35,12 +35,23 @@ export async function testApp(browser,base){
         scope:base,display:'standalone',apple:[180],tabs:[32,48],icons:[192,512]})
       if(path){
         assert.equal(await page.getAttribute('script[type=module]','src'),'player.js?web='+build)
-        await page.click('#escape')
+        await page.click('#adjust')
         assert(await page.isVisible('#web-build'))
         assert.equal(await page.textContent('#web-build'),build==='local'?'Local build':'Web build #'+build)
         if(build!=='local')await page.waitForSelector('#build-status:text-is("Current")',{timeout:5000})
       }
     }
+    // An installed app may get fresh JS with an old cached player page.
+    // The one-time refresh must keep the chosen machine and avoid a boot loop.
+    const cached=base+'play/mobile.html?model=A500&build=stale'
+    const current=cached+'&web='+build
+    await page.route(cached,route=>route.fulfill({contentType:'text/html',
+      body:'<p id="progress"></p><script type="module" src="player.js?web=old"></script>'}))
+    await Promise.all([page.waitForURL(current),page.goto(cached,{waitUntil:'commit'})])
+    await page.waitForSelector('#controls-options',{state:'attached'})
+    await page.click('#adjust')
+    assert.equal(await page.textContent('#web-build'),build==='local'?'Local build':'Web build #'+build)
+    assert.equal(await page.textContent('#quick-switch .running'),'Running A500')
     console.log('Passed Amiga Portal install names, launch URL, five icons and web build',build)
   }finally{await page.close()}
 }

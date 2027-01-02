@@ -61,15 +61,8 @@ async function testHoldRecovery(page,touch){
   await page.waitForFunction(()=>events.length>=4)
   assert.deepEqual(await log(),['mousedown:0','mouseup:0','mousedown:0','mouseup:0'])
 
-  for(const mode of ['trackpad','stick']){
-    if(mode==='stick'){
-      await start(null)
-      await page.tap('#escape')
-      await page.tap('[data-aim=stick]')
-      await page.tap('#resume')
-    }
+  for(const origin of [pad,await point('look')]){
     await start('all')
-    const origin=mode==='stick'?await point('look'):pad
     await touch('touchStart',origin)
     await touch('touchMove',{...origin,x:origin.x+24})
     await page.waitForFunction(()=>events.some(e=>e.startsWith('mousemove:')))
@@ -77,17 +70,14 @@ async function testHoldRecovery(page,touch){
     await idle()
     const stopped=await log()
     await page.waitForTimeout(200)
-    assert.deepEqual(await log(),stopped,'Mouse kept moving after '+mode+' cancellation')
+    assert.deepEqual(await log(),stopped,'Mouse kept moving after trackpad cancellation')
     assert.deepEqual(await page.evaluate(()=>{
       const look=document.querySelector('#look')
       return [look.querySelector('.cap').style.transform,look.style.getPropertyValue('--finger-x'),look.style.getPropertyValue('--finger-y')]
     }),['','',''])
   }
   await start(null)
-  await page.tap('#escape')
-  await page.tap('[data-aim=trackpad]')
-  await page.tap('#resume')
-  console.log('Passed interrupted trackpad, aim stick, all six hold buttons and quick re-press')
+  console.log('Passed interrupted trackpad, all six hold buttons and quick re-press')
 }
 
 async function testAimSurface(page,touch){
@@ -192,9 +182,9 @@ export async function testInput(browser,base){
     await p.route('**/amiga.js*',r=>r.fulfill({contentType:'text/javascript',
       body:'export function bootAmiga({canvas,onBoot,ready}){ canvas.dataset.engine="standard"; onBoot(window.mockCore); ready() }'}))
     await p.goto(base+'play/mobile.html')
-    await p.tap('#escape')
+    await p.tap('#adjust')
     await p.tap('#fps-toggle')
-    await p.tap('#resume')
+    await p.tap('#adjust')
     await p.tap('#boot')
     await p.waitForSelector('#welcome',{state:'hidden'})
     const session=await p.context().newCDPSession(p)
@@ -206,9 +196,9 @@ export async function testInput(browser,base){
     await touch('touchStart',finger)
     await touch('touchMove',{...finger,x:finger.x+35})
     await touch('touchEnd')
-    await p.tap('#escape')
-    await p.waitForSelector('#pause[open]')
-    await p.tap('#resume')
+    await p.tap('#adjust')
+    await p.waitForSelector('body.tuning #controls-options')
+    await p.tap('#adjust')
     await p.evaluate(()=>{
       window.events=[]
       for(const name of ['keydown','keyup','mousemove','mousedown','mouseup']){
@@ -241,11 +231,15 @@ export async function testInput(browser,base){
       window.dispatchEvent(new Event('gamepadconnected'))
       pad.buttons[9].pressed=true
     })
-    await p.waitForSelector('#pause[open]')
+    await p.waitForSelector('body.tuning #controls-options')
     await p.evaluate(()=>pad.buttons[9].pressed=false)
     await p.tap('#pad-help')
+    assert.match(await p.textContent('#pad-state'),/Connected · Test controller/)
     await p.screenshot({path:'dist/checks/mobile-pad.png'})
-    await p.tap('#resume')
+    await p.tap('#pad-back')
+    await p.evaluate(()=>pad.buttons[9].pressed=true)
+    await p.waitForSelector('body:not(.tuning) #keys')
+    await p.evaluate(()=>pad.buttons[9].pressed=false)
     await p.evaluate(()=>setWord(0x4069a,1))
     await p.waitForFunction(()=>document.querySelector('#primary .name').textContent==='Nudge')
     assert.equal(await p.textContent('#secondary .name'),'Drop')
@@ -255,7 +249,7 @@ export async function testInput(browser,base){
     await p.waitForSelector('#primary:not(.locked) + #secondary.locked')
     await p.evaluate(()=>setWord(0x4115e,1))
     await p.waitForSelector('#primary:not(.locked) + #secondary:not(.locked)')
-    await p.waitForFunction(()=>document.querySelector('#feedback').textContent.includes('Try turning Bezel off in Display'),null,{timeout:10000})
+    await p.waitForFunction(()=>document.querySelector('#feedback').textContent.includes('Try turning Bezel off in Options'),null,{timeout:10000})
     assert(await p.isVisible('#fps.slow'))
     // A comparison link must identify the *actual* engine after a fallback.
     // Changing its indicator must leave the user's regular FPS choice intact.
@@ -263,9 +257,9 @@ export async function testInput(browser,base){
     await p.tap('#boot')
     await p.waitForSelector('#fps:visible')
     assert.match(await p.textContent('#fps'),/^Standard · /)
-    await p.tap('#escape')
+    await p.tap('#adjust')
     await p.tap('#fps-toggle')
-    await p.tap('#resume')
+    await p.tap('#adjust')
     await p.waitForSelector('#fps',{state:'hidden'})
     assert.equal(await p.evaluate(()=>localStorage.getItem('amiga.touch.fps.v1')),'true')
     assert.deepEqual(errors,[])

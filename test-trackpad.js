@@ -113,18 +113,17 @@ export async function testTrackpad(browser,base){
     const sweep=await motion()
     assert.equal(sweep[0],240)
 
-    // The optional stick still generates continuous motion until release.
-    await page.evaluate(()=>window.gain=0)
-    await touch('touchStart',point(400,100))
+    // Physical controllers keep continuous motion until their stick centres.
+    await page.evaluate(()=>input.steer(document.querySelector('#look'),1,0))
     await page.waitForFunction(n=>total[2]>=n+3,sweep[2],{timeout:3000})
-    await touch('touchEnd')
+    await page.evaluate(()=>input.steer(document.querySelector('#look'),0,0))
     const released=await motion()
     assert(released[0]>sweep[0])
     await page.waitForTimeout(100)
     assert.deepEqual(await motion(),released)
     await testWalkRecovery(page,touch)
     assert.deepEqual(errors,[])
-    console.log('Passed trackpad precision, sensitivity, re-touch, cancellation, walking and stick fallback')
+    console.log('Passed trackpad precision, sensitivity, re-touch, cancellation, walking and physical stick motion')
   }finally{await page.close()}
 }
 

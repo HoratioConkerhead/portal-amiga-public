@@ -45,7 +45,7 @@ export async function bootAmiga({ model, version, canvas, fail, progress, onBoot
   write('/home/web_user/.config/retroarch/retroarch.cfg',
     'video_smooth = false\naudio_latency = 64\nsavefile_directory = "/data/saves"\n')
   // PUAE stores drive attenuation. 90 gives 10% mechanical noise,
-  // independent of the emulated Amiga's audio and the player's mute button.
+  // independent of the emulated Amiga's audio.
   core.callbacks.setupCoreSettingFile = path => write(path,
     `puae_model = "${model}"
 puae_kickstart = "aros"
